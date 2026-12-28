@@ -13,6 +13,10 @@ module.exports = {
     permissions: ['ManageGuild'],
     async run(client, message, args) {
         const sub = args[0]?.toLowerCase();
+        if (sub && !['add', 'del', 'list'].includes(sub) && Helpers.resolveRole(message.guild, args.join(' '))) {
+            const role = Helpers.resolveRole(message.guild, args.join(' '));
+            return this.run(client, message, [message.guildSettings?.moderation?.noDerank?.includes(role.id) ? 'del' : 'add', role.id]);
+        }
         if (!sub || !['add', 'del', 'list'].includes(sub))
             return message.channel.send({ embeds: [EmbedHelper.error('Usage: `-noderank <add/del/list> <rôle>`')] });
 

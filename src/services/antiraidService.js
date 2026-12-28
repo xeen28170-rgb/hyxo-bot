@@ -675,7 +675,9 @@ const AntiraidService = {
 
         if (!ar.enabled) return;
 
-        if (member.user.bot && ar.antibot && ar.antibot !== 'off') {
+        // Bot autorisé d'avance avec +allowbot.
+        const allowedBot = member.user.bot && settings.config?.allowedBots?.includes(member.id);
+        if (member.user.bot && !allowedBot && ar.antibot && ar.antibot !== 'off') {
             setTimeout(async () => {
                 try {
                     const logs = await guild.fetchAuditLogs({ type: AuditLogEvent.BotAdd, limit: 3 }).catch(() => null);

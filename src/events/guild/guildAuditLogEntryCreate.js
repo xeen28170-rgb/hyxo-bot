@@ -2,6 +2,7 @@
 
 const { AuditLogEvent } = require('discord.js');
 const AntiraidService = require('../../services/antiraidService');
+const RoleTools = require('../../services/roleToolsService');
 const Logger = require('../../utils/logger');
 const LogDispatcher = require('../../utils/logDispatcher');
 const { getGuildSettings } = require('../../utils/guildSettings');
@@ -19,6 +20,8 @@ module.exports = {
             if (auditLog?.action === AuditLogEvent.GuildUpdate && settings?.antidown?.enabled) {
                 await AntiraidService.handleGuildUpdate(client, guild, auditLog, settings);
             }
+
+            await RoleTools.onAudit(client, guild, auditLog, settings);
 
             if (!settings?.antiraid?.enabled) return;
 

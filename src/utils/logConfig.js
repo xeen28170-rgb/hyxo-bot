@@ -15,6 +15,10 @@ const LOG_CATEGORIES = [
             { key: 'joinLogs', secondaryKeys: ['leaveLogs'], label: 'Join Leave', channelName: 'logs-join-leave', aliases: ['join', 'leave', 'joinleave', 'join-leave', 'arrivees', 'départs'] },
             { key: 'boostLogs', label: 'Boosts', channelName: 'logs-boosts', aliases: ['boost', 'boosts', 'boostlog'] },
             { key: 'webhookLogs', label: 'Webhooks', channelName: 'logs-webhooks', aliases: ['webhook', 'webhooks'] },
+            { key: 'emojiLogs', label: 'Emojis', channelName: 'logs-emojis', aliases: ['emoji', 'emojis', 'emojilog', 'sticker', 'stickers'] },
+            { key: 'inviteLogs', label: 'Invitations', channelName: 'logs-invitations', aliases: ['invite', 'invites', 'invitelog', 'invitation'] },
+            { key: 'reactionLogs', label: 'Réactions', channelName: 'logs-réactions', aliases: ['reaction', 'reactions', 'reactionlog', 'réaction'] },
+            { key: 'customLogs', label: 'Commandes', channelName: 'logs-commandes', aliases: ['custom', 'customlog', 'commande', 'commandes'] },
         ],
     },
     {

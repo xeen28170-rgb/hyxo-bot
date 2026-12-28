@@ -12,6 +12,8 @@ module.exports = {
     usage: '<on/off> [salon]',
     permissions: ['ManageGuild'],
     async run(client, message, args) {
+        // Dans les deux ordres : « +autopublish on #salon » ou « +autopublish #salon on ».
+        if (['on', 'off'].includes(args[1]?.toLowerCase())) args = [args[1], args[0]];
         const status = args[0]?.toLowerCase();
         if (!['on', 'off'].includes(status))
             return message.channel.send({ embeds: [EmbedHelper.error('Usage: `-autopublish <on/off> [salon]`')] });

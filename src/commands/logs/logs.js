@@ -12,6 +12,8 @@ const {
 } = require('discord.js');
 const Guild = require('../../models/Guild');
 const EmbedHelper = require('../../utils/embedBuilder');
+const Helpers = require('../../utils/helpers');
+const { usedName } = require('../../utils/commandKit');
 const PermissionsHelper = require('../../utils/permissions');
 const { getEmoji } = require('../../config/emojis');
 const { LOG_CATEGORIES, ALL_LOG_ENTRIES, getLogEntry, ensureLogsSetup } = require('../../utils/logConfig');
@@ -153,6 +155,8 @@ module.exports = {
     async run(client, message, args) {
         const guild = message.guild;
         let settings = await getGuildSettings(client, guild.id);
+        // « +setlogs #salon » : salon principal, comme « +logs default #salon ».
+        if (usedName(client, message) === 'setlogs' && args.length === 1 && Helpers.resolveChannel(guild, args[0])) args = ['default', args[0]];
         const sub = (args[0] || '').toLowerCase();
 
         // ── Commandes rapides ──

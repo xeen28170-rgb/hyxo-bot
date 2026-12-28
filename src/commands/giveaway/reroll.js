@@ -7,11 +7,12 @@ const GiveawayService = require('../../services/giveawayService');
 module.exports = {
     name: 'reroll',
     category: 'giveaway',
-    description: 'Rejoue le dernier giveaway du serveur',
+    description: 'Rejoue un giveaway terminé (le dernier si aucun ID n\'est donné)',
+    usage: '[ID du message]',
     permissions: ['ManageMessages'],
-    async run(client, message) {
+    async run(client, message, args) {
         const all = await Giveaway.find({ guildId: message.guild.id, ended: true });
-        const giveaway = all.sort((a, b) => (b.endedAt || b.createdAt) - (a.endedAt || a.createdAt))[0] || null;
+        const giveaway = args[0] ? all.find(g => g.messageId === args[0]) || null : all.sort((a, b) => (b.endedAt || b.createdAt) - (a.endedAt || a.createdAt))[0] || null;
         if (!giveaway) return message.channel.send({ embeds: [EmbedHelper.error('Aucun giveaway terminé trouvé.')] });
 
         const winners = await GiveawayService.reroll(client, giveaway);

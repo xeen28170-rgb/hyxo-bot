@@ -35,6 +35,7 @@ const ServerTools = {
             && !message.hasThread && !message.system && message.channel.threads) {
             const name = content.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().slice(0, 80);
             await message.startThread({ name: name || `Discussion de ${message.author.username}`, reason: 'Mode discussion' })
+                .then(thread => settings.config.threadMessage && thread.send({ content: settings.config.threadMessage.slice(0, 2000), allowedMentions: { parse: [] }, raw: true }))
                 .catch(error => Logger.warn(`[Discussion] ${error.message}`));
         }
     },

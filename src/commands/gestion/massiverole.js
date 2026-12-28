@@ -5,16 +5,27 @@ const Helpers = require('../../utils/helpers');
 const PermissionsHelper = require('../../utils/permissions');
 const { canManageRankRole } = require('../../utils/privateVoice');
 const { getGuildSettings } = require('../../utils/guildSettings');
+const { roleProblem, memberProblem } = require('../../utils/argKit');
 const { mapLimit } = require('../../utils/concurrency');
 
 module.exports = {
     name: 'massiverole',
     category: 'gestion',
     description: 'Ajoute un rôle à tous les membres du serveur ou à tout ceux ayant un certain rôle',
-    usage: '[rôle à ajouter] [rôle cible]',
+    usage: '<rôle> [rôle cible] | <rôle> <add/remove> <@membres…>',
     permissions: ['Administrator'],
     async run(client, message, args) {
         const roleToAdd = Helpers.resolveRole(message.guild, args[0]);
+        const action = args[1]?.toLowerCase();
+        if (roleToAdd && ['add', 'remove'].includes(action)) {
+            const problem = await roleProblem(client, message, roleToAdd);
+            if (problem) return message.channel.send({ embeds: [EmbedHelper.error(problem)] });
+            const ids = [...new Set(args.slice(2).map(a => Helpers.resolveUserId(a)).filter(Boolean))].slice(0, 50);
+            const chosen = (await Promise.all(ids.map(id => message.guild.members.fetch(id).catch(() => null)))).filter(m => m && !memberProblem(message, m));
+            if (!chosen.length) return message.channel.send({ embeds: [EmbedHelper.error('Mentionne au moins un membre que tu peux gérer.')] });
+            const done = (await mapLimit(chosen, m => m.roles[action](roleToAdd), 5)).filter(r => r.ok).length;
+            return message.channel.send({ embeds: [EmbedHelper.success(`<@&${roleToAdd.id}> ${action === 'add' ? 'ajouté à' : 'retiré de'} **${done}/${ids.length}** membre(s).`)], allowedMentions: { parse: [] } });
+        }
         const targetRole = args[1] ? Helpers.resolveRole(message.guild, args[1]) : null;
 
         if (!roleToAdd) return message.channel.send({ embeds: [EmbedHelper.error('Veuillez fournir le rôle à ajouter.')] });

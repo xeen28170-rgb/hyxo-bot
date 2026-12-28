@@ -27,7 +27,7 @@ async function getAccessLevel(client, member, settings) {
     if (!member) return LEVEL.MEMBER;
     if (PermissionsHelper.isCreator(member.id) || PermissionsHelper.isProprietaire(member.id) || client.botOwners?.has(member.id)) return LEVEL.BOT_OWNER;
     const owners = settings?.owners || [];
-    if (owners.includes(member.id) || client.owners?.has(member.id)) return LEVEL.OWNER;
+    if (owners.includes(member.id) || settings?.config?.buyers?.includes(member.id) || client.owners?.has(member.id)) return LEVEL.OWNER;
     if (Array.isArray(settings?.ownerRoles) && settings.ownerRoles.some(roleId => member.roles?.cache?.has(roleId))) return LEVEL.OWNER;
     const wl = settings?.antiraid?.whitelist || [];
     const whitelisted = await isWhitelisted(member, member.id, wl);
@@ -46,6 +46,9 @@ async function canLeashTarget(client, executor, target, settings) {
 }
 
 async function canManageRankRole(client, executor, role, settings) {
+    // Rôle protégé (+antiaddrole) : WL minimum, même en passant par une commande du bot.
+    if (settings?.config?.antiaddrole && settings.config.protectedRoles?.includes(role.id)
+        && executor.guild.ownerId !== executor.id && await getAccessLevel(client, executor, settings) < LEVEL.WL) return false;
     const roleLevel = settings?.ownerRoles?.includes(role.id) ? LEVEL.OWNER
         : settings?.antiraid?.whitelist?.includes(role.id) ? LEVEL.WL : LEVEL.MEMBER;
     if (roleLevel === LEVEL.MEMBER) return true;

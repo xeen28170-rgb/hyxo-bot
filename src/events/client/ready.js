@@ -22,6 +22,9 @@ const SupportRoleService = require('../../services/supportRoleService');
 const ConfigCloud = require('../../services/configCloudService');
 const QuizService = require('../../services/quizService');
 const ServerTools = require('../../services/serverToolsService');
+const BotControl = require('../../services/botControlService');
+const Invites = require('../../services/inviteService');
+const TicketService = require('../../services/ticketService');
 
 module.exports = {
     name: 'clientReady',
@@ -43,6 +46,9 @@ module.exports = {
         }
         Logger.debug(`Compteurs boost initialisés pour ${client.boostLogCache.size} serveur(s).`);
 
+        await BotControl.load(client).catch(error => Logger.error('[Réglages du bot]', { message: error.message }));
+        for (const guild of client.guilds.cache.values()) void Invites.prime(guild).catch(() => {});
+
         const setActivity = () => {
             const activities = [
                 { name: `${client.guilds.cache.size} serveurs`, type: ActivityType.Watching },
@@ -50,7 +56,7 @@ module.exports = {
                 { name: `${client.commands.size} commandes`, type: ActivityType.Listening },
             ];
             const activity = activities[Math.floor(Math.random() * activities.length)];
-            client.user.setPresence({ status: 'online', activities: [activity] });
+            client.user.setPresence(BotControl.presence(activity));
         };
 
         // ─── Schedulers / cron ─────────────────────────────────────────────
@@ -91,7 +97,10 @@ module.exports = {
             try { await BlacklistService.enforceAll(client); } catch (err) { Logger.error('Cron blacklist:', err); }
             try { await WetService.enforceAll(client); } catch (err) { Logger.error('Cron wet:', err); }
             try { await AutoBackupService.process(client); } catch (err) { Logger.error('Cron backups:', err); }
+            try { await TicketService.processAutoClose(client); } catch (err) { Logger.error('Cron tickets:', { message: err.message }); }
         }, cronOptions));
+
+        readyTimers.crons.push(cron.schedule('17 * * * *', () => BotControl.checkGit(client).catch(err => Logger.warn(`[Git] ${err.message}`)), cronOptions));
 
 
         client._readyTimers = readyTimers;

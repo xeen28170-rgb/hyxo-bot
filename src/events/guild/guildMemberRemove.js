@@ -2,6 +2,9 @@
 
 const { AuditLogEvent } = require('discord.js');
 const EmbedHelper = require('../../utils/embedBuilder');
+const { getGuildSettings } = require('../../utils/guildSettings');
+const Invites = require('../../services/inviteService');
+const EventEmbeds = require('../../services/eventEmbedService');
 const LogDispatcher = require('../../utils/logDispatcher');
 const { scheduleStatsUpdate } = require('../../commands/logs/statschannels');
 
@@ -10,6 +13,9 @@ module.exports = {
     async run(client, member) {
         const guild = member.guild;
         scheduleStatsUpdate(client, guild, 'member_remove', 15_000);
+        Invites.onLeave(member);
+        const settings = await getGuildSettings(client, guild.id, { create: false });
+        void EventEmbeds.onEvent('leave', member, settings);
 
         if (
             LogDispatcher.hasRecentModerationAction(guild.id, 'ban', member.id) ||

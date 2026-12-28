@@ -35,7 +35,7 @@ module.exports = {
             case 'setup':
                 return sendPanel(client, message, args.slice(1));
             case 'close':
-                return closeTicket(client, message);
+                return closeTicket(client, message, args.slice(1).join(' '));
             case 'claim':
                 return claimTicket(client, message);
             case 'add':
@@ -259,8 +259,8 @@ async function sendPanel(client, message, args) {
     if (channel.id !== message.channelId) message.channel.send({ embeds: [EmbedHelper.success(`✅ Panneau envoyé dans ${channel}`)] });
 }
 
-async function closeTicket(client, message) {
-    return TicketService.closeTicketFromMessage(client, message);
+async function closeTicket(client, message, reason) {
+    return TicketService.closeTicketFromMessage(client, message, reason);
 }
 
 async function claimTicket(client, message) {

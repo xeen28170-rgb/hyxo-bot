@@ -9,10 +9,10 @@ module.exports = {
     name: 'piconly',
     category: 'automod',
     description: 'Définit/supprime un salon comme salon à selfie (photos uniquement)',
-    usage: '<add/del> [salon]',
+    usage: '<on/off/list> [salon]',
     permissions: ['ManageGuild'],
     async run(client, message, args) {
-        const sub = args[0]?.toLowerCase();
+        const sub = { on: 'add', off: 'del', remove: 'del' }[args[0]?.toLowerCase()] || args[0]?.toLowerCase();
         if (!sub || !['add', 'del', 'list'].includes(sub))
             return message.channel.send({ embeds: [EmbedHelper.error('Usage: `-piconly <add/del/list> [salon]`')] });
 

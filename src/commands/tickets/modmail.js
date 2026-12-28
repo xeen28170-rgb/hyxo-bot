@@ -9,16 +9,16 @@ module.exports = {
     name: 'modmail',
     category: 'tickets',
     description: 'Configure le salon de réception des modmails',
-    usage: '<set #salon | off | status>',
+    usage: '<on | off | set #salon | category <catégorie>>',
     permissions: ['ManageGuild'],
     async run(client, message, args) {
         const sub = args[0]?.toLowerCase();
 
-        if (sub === 'set') {
+        if (sub === 'set' || sub === 'on') {
             const channel = Helpers.resolveChannel(message.guild, args[1]) || message.channel;
             await Guild.updateOne({ guildId: message.guild.id }, { 'config.modmailChannel': channel.id });
             client.cache.invalidateGuild(message.guild.id);
-            return message.channel.send({ embeds: [EmbedHelper.success(`Les modmails seront envoyés dans <#${channel.id}>.`)] });
+            return message.channel.send({ embeds: [EmbedHelper.success(`Modmail activé : un membre qui écrit en privé au bot ouvre un salon pour le staff, annoncé dans <#${channel.id}>.`)] });
         }
 
         if (sub === 'category') {

@@ -12,6 +12,9 @@ const MessageAutomation = require('../../services/messageAutomationService');
 const Logger = require('../../utils/logger');
 const QuizService = require('../../services/quizService');
 const ServerTools = require('../../services/serverToolsService');
+const Extras = require('../../services/serverExtrasService');
+const Mail = require('../../services/mailService');
+const LogDispatcher = require('../../utils/logDispatcher');
 const PerfMonitor = require('../../utils/performanceMonitor');
 const { accessContext, commandAccess } = require('../../utils/commandAccess');
 const { context, presentationMessage } = require('../../utils/commandPresentation');
@@ -61,6 +64,12 @@ module.exports = {
         // Les protections restent bloquantes, pas les réactions décoratives.
         void MessageAutomation.onMessage(message, settings).catch(error => {
             Logger.error('[MessageAutomation]', error.message);
+        });
+        void Extras.onMessage(message, settings).catch(error => {
+            Logger.error('[Extras]', { message: error.message });
+        });
+        void Mail.onStaffMessage(client, message, settings).catch(error => {
+            Logger.error('[Modmail]', { message: error.message });
         });
         void ServerTools.onMessage(message, settings).catch(error => {
             Logger.error('[ServerTools]', { message: error.message });
@@ -132,11 +141,11 @@ module.exports = {
                 } finally {
                     // Commande faite : son message disparaît, les confirmations après 10 s.
                     MessageAutomation.cleanupAfterCommand(message, replies, settings);
+                    if (settings.logs?.customLogs) void LogDispatcher.send(message.guild, 'customLogs', EmbedHelper.info('Commande utilisée', `<@${message.author.id}> dans <#${message.channelId}>\n\`${content.replace(/`/g, '').slice(0, 500)}\``), { dedupe: false });
                     PerfMonitor.recordCommand(command.name, message.createdTimestamp, startedAt);
                 }
             } catch (error) {
                 require('../../utils/logger').error(`Erreur commande ${command.name}:`, { message: error.message, stack: error.stack });
-                const LogDispatcher = require('../../utils/logDispatcher');
                 const errorEmbed = EmbedHelper.error([
                     `Commande: \`${command.name}\``,
                     `Utilisateur: ${message.author} (\`${message.author.id}\`)`,
@@ -189,5 +198,6 @@ function findCompactCommand(client, name) {
 }
 
 async function handleDM(client, message) {
-    await message.channel.send('Les messages privés ne sont pas supportés pour le moment.');
+    if (await Mail.onDM(client, message)) return;
+    await message.channel.send('Aucun de tes serveurs n\'a activé la messagerie du staff avec moi.');
 }

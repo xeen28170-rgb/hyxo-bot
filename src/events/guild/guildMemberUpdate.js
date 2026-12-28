@@ -8,6 +8,8 @@ const PrisonService = require('../../services/prisonService');
 const Logger = require('../../utils/logger');
 const ServerTools = require('../../services/serverToolsService');
 const { getGuildSettings } = require('../../utils/guildSettings');
+const RoleTools = require('../../services/roleToolsService');
+const EventEmbeds = require('../../services/eventEmbedService');
 const BoostMessages = require('../../services/boostMessageService');
 
 async function handleLeashNick(client, oldMember, newMember) {
@@ -43,6 +45,9 @@ module.exports = {
             oldMember.nickname !== newMember.nickname
                 ? getGuildSettings(client, guild.id, { create: false }).then(settings => ServerTools.enforceNick(newMember, settings)).catch(() => {})
                 : null,
+            !oldMember.partial && !oldMember.premiumSince && newMember.premiumSince
+                ? getGuildSettings(client, guild.id, { create: false }).then(settings => EventEmbeds.onEvent('boost', newMember, settings)).catch(() => {})
+                : null,
             BoostMessages.onMemberUpdate(client, oldMember, newMember).catch(error => {
                 Logger.error('[Boost] Message de boost:', error.message);
             }),
@@ -52,6 +57,10 @@ module.exports = {
             scheduleStatsUpdate(client, guild, 'roles', 15_000);
             const added = newMember.roles.cache.filter(r => !oldMember.roles.cache.has(r.id));
             const removed = oldMember.roles.cache.filter(r => !newMember.roles.cache.has(r.id));
+            if (added.size && !oldMember.partial) {
+                const settings = await getGuildSettings(client, guild.id, { create: false });
+                await RoleTools.onRolesAdded(newMember, [...added.keys()], settings);
+            }
 
             if (added.size > 0 || removed.size > 0) {
                 const embed = EmbedHelper.info('🎭 Mise à jour Rôles', [

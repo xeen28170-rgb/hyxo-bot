@@ -72,16 +72,14 @@ const GiveawayService = {
     async pickWinners(client, giveaway, participants, guild) {
         if (!Array.isArray(participants) || participants.length === 0) return [];
         const blacklist = Array.isArray(giveaway.blacklist) ? giveaway.blacklist : [];
-        const requiredRole = giveaway.requirements?.role || null;
+        const settings = guild ? await getGuildSettings(client, guild.id, { create: false }) : null;
+        const banned = new Set([...blacklist, ...(settings?.config?.giveawayBlacklist || [])]);
 
-        let eligible = participants.filter(p => !blacklist.includes(p));
+        let eligible = participants.filter(p => !banned.has(p));
 
-        if (requiredRole && guild) {
+        if (guild && Object.values(giveaway.requirements || {}).some(Boolean)) {
             const resolved = [];
-            for (const userId of eligible) {
-                const member = await guild.members.fetch(userId).catch(() => null);
-                if (member && member.roles.cache.has(requiredRole)) resolved.push(userId);
-            }
+            for (const userId of eligible) if (await this.meetsRequirements(guild, giveaway, userId)) resolved.push(userId);
             eligible = resolved;
         }
 
@@ -91,6 +89,25 @@ const GiveawayService = {
             [eligible[index], eligible[other]] = [eligible[other], eligible[index]];
         }
         return eligible.slice(0, giveaway.winners || 1);
+    },
+
+    /** Rôle demandé, ancienneté du compte et du membre, nombre de messages (+conditions). */
+    async meetsRequirements(guild, giveaway, userId) {
+        const { role, accountAge, memberAge, messages } = giveaway.requirements || {};
+        const member = await guild.members.fetch(userId).catch(() => null);
+        if (!member) return false;
+        return (!role || member.roles.cache.has(role))
+            && (!accountAge || Date.now() - member.user.createdTimestamp >= accountAge)
+            && (!memberAge || Date.now() - member.joinedTimestamp >= memberAge)
+            && (!messages || require('./serverToolsService').messageCount(guild.id, userId) >= messages);
+    },
+
+    /** Participants actuels, lus sur la réaction (ou enregistrés si le tirage a eu lieu). */
+    async participants(client, giveaway) {
+        if (giveaway.drawnAt) return giveaway.participants || [];
+        const channel = client.channels.cache.get(giveaway.channelId);
+        const message = await channel?.messages.fetch(giveaway.messageId).catch(() => null);
+        return message ? participantsFrom(findReaction(message, 'GIVEAWAY')) : [];
     },
 
     /**

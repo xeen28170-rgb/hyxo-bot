@@ -40,6 +40,7 @@ const client = new Client({
         GatewayIntentBits.GuildModeration,
         GatewayIntentBits.GuildEmojisAndStickers,
         GatewayIntentBits.GuildWebhooks,
+        GatewayIntentBits.GuildInvites,
         GatewayIntentBits.GuildVoiceStates,
         GatewayIntentBits.GuildMessages,
         GatewayIntentBits.GuildMessageReactions,
@@ -51,6 +52,7 @@ const client = new Client({
         Partials.Message,
         Partials.GuildMember,
         Partials.Reaction,
+        Partials.User,
     ],
     sweepers: {
         messages: {
@@ -222,8 +224,10 @@ function gracefulShutdown(signal) {
     try {
         if (client?.destroy) client.destroy();
     } catch { /* le client n'est peut-être pas encore connecté */ }
-    process.exit(0);
+    // Code 1 pour +reboot : l'hébergeur relance alors le bot tout seul.
+    process.exit(signal === 'REBOOT' ? 1 : 0);
 }
+process.on('hyxoReboot', () => gracefulShutdown('REBOOT'));
 process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
 

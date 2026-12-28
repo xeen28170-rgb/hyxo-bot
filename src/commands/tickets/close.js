@@ -8,9 +8,9 @@ module.exports = {
     category: 'tickets',
     helpCategory: 'tickets',
     description: 'Ferme le ticket actuel.',
-    usage: '-close',
+    usage: '[raison]',
     cooldown: 5,
-    async run(client, message) {
-        return TicketService.closeTicketFromMessage(client, message);
+    async run(client, message, args) {
+        return TicketService.closeTicketFromMessage(client, message, args.join(' '));
     },
 };

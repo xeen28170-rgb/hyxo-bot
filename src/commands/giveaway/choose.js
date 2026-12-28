@@ -1,13 +1,16 @@
 'use strict';
 
+const { randomInt } = require('node:crypto');
 const EmbedHelper = require('../../utils/embedBuilder');
 
 module.exports = {
     name: 'choose',
     category: 'giveaway',
-    description: 'Lance un tirage au sort instantané sur un message (reactions)',
-    usage: '<messageId>',
+    description: 'Choisit au hasard entre plusieurs options, ou parmi les réactions d\'un message',
+    usage: '<choix1> | <choix2> | … ou <ID du message>',
     async run(client, message, args) {
+        const choices = args.join(' ').split('|').map(c => c.trim()).filter(Boolean);
+        if (choices.length > 1) return message.channel.send({ embeds: [EmbedHelper.info('Mon choix', choices[randomInt(choices.length)].slice(0, 1000))], allowedMentions: { parse: [] } });
         const msgId = args[0];
         if (!msgId) return message.channel.send({ embeds: [EmbedHelper.error('Veuillez fournir l\'ID du message.')] });
 
@@ -25,7 +28,7 @@ module.exports = {
 
         if (!users.size) return message.channel.send({ embeds: [EmbedHelper.error('Aucun participant trouvé.')] });
 
-        const winner = Array.from(users)[Math.floor(Math.random() * users.size)];
+        const winner = Array.from(users)[randomInt(users.size)];
         await message.channel.send({ content: `🎉 Le gagnant du tirage au sort est : <@${winner}> !` });
     },
 };

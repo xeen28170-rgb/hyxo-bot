@@ -4,6 +4,8 @@ const Logger = require('../../utils/logger');
 const EmbedHelper = require('../../utils/embedBuilder');
 const TicketService = require('../../services/ticketService');
 const GiveawayService = require('../../services/giveawayService');
+const BingoService = require('../../services/bingoService');
+const RoleTools = require('../../services/roleToolsService');
 const FormService = require('../../services/formService');
 const PermissionsHelper = require('../../utils/permissions');
 const Guild = require('../../models/Guild');
@@ -85,6 +87,7 @@ async function handleButton(client, interaction) {
         return;
     }
 
+    if (customId === 'bingo_join') return BingoService.onButton(interaction);
     if (FormService.isOpenButton(customId)) return FormService.open(interaction);
 
     if (customId === 'ticket_create') {
@@ -302,6 +305,8 @@ async function handleSelectMenu(client, interaction) {
         await TempVoicePanel.handleSelectMenu(client, interaction);
         return;
     }
+
+    if (customId === 'rolemenu') return RoleTools.onMenu(client, interaction);
 
     if (customId.startsWith('help_category_select:')) {
         const authorId = customId.split(':')[1];

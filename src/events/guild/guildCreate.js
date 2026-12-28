@@ -7,6 +7,8 @@ const EmbedHelper = require('../../utils/embedBuilder');
 const { getGuildSettings } = require('../../utils/guildSettings');
 const { linkRow } = require('../../utils/botLinks');
 const InviteSecurity = require('../../services/inviteSecurityService');
+const BotControl = require('../../services/botControlService');
+const Invites = require('../../services/inviteService');
 const Blacklist = require('../../models/Blacklist');
 const BlacklistService = require('../../services/blacklistService');
 const WetService = require('../../services/wetService');
@@ -24,6 +26,8 @@ module.exports = {
     once: false,
     async run(client, guild) {
         if (await InviteSecurity.enforce(guild)) return;
+        if (await BotControl.enforceMax(client, guild)) return;
+        void Invites.prime(guild).catch(() => {});
         for (const entry of await Blacklist.find()) await BlacklistService.enforceGuild(guild, entry);
         await WetService.enforceGuild(guild);
         // Nouveau serveur : sa config est sauvegardée dans les 30 secondes.

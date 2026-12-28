@@ -8,6 +8,10 @@ const { scheduleStatsUpdate } = require('../../commands/logs/statschannels');
 const { getGuildSettings } = require('../../utils/guildSettings');
 const PrisonService = require('../../services/prisonService');
 const BlacklistService = require('../../services/blacklistService');
+const Invites = require('../../services/inviteService');
+const Extras = require('../../services/serverExtrasService');
+const EventEmbeds = require('../../services/eventEmbedService');
+const RoleTools = require('../../services/roleToolsService');
 const WetService = require('../../services/wetService');
 
 async function sendWelcome(guild, member, settings) {
@@ -47,6 +51,11 @@ module.exports = {
             if (await WetService.onJoin(member)) return;
 
             const settings = await getGuildSettings(client, guild.id);
+            void Invites.onJoin(member).catch(error => Logger.warn(`[Invitations] ${error.message}`));
+            if (member.user.bot && settings?.config?.blockedBots?.includes(member.id)) {
+                await member.kick('Bot blacklisté sur ce serveur (+blbot)').catch(() => {});
+                return;
+            }
 
             // Antiraid d'abord : un compte expulsé ne reçoit pas de message de bienvenue.
             if ((settings?.antiraid?.enabled || settings?.antiraid?.creationLimit) && await AntiraidService.handleMemberJoin(client, member, settings)) return;
@@ -74,6 +83,9 @@ module.exports = {
             await Promise.all([
                 sendWelcome(guild, member, settings),
                 addJoinRoles(guild, member, settings),
+                Extras.onJoin(member, settings).catch(() => {}),
+                EventEmbeds.onEvent('join', member, settings),
+                RoleTools.syncTag(member, settings).catch(() => {}),
                 PrisonService.restorePrisonRole(client, member).catch(error => {
                     Logger.error('[guildMemberAdd] Prison:', error.message);
                 }),
