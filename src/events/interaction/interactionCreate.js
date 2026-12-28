@@ -6,6 +6,7 @@ const TicketService = require('../../services/ticketService');
 const GiveawayService = require('../../services/giveawayService');
 const BingoService = require('../../services/bingoService');
 const RoleTools = require('../../services/roleToolsService');
+const SavedEmbeds = require('../../services/savedEmbedService');
 const FormService = require('../../services/formService');
 const PermissionsHelper = require('../../utils/permissions');
 const Guild = require('../../models/Guild');
@@ -164,6 +165,7 @@ async function handleButton(client, interaction) {
     Logger.debug(`Bouton non géré: ${customId}`);
 }
 
+const { embedSessions: seeded } = require('../../commands/gestion/embed');
 const embedSessions = globalThis.__hyxoEmbedSessions && globalThis.__hyxoEmbedSessions.__data
     ? globalThis.__hyxoEmbedSessions.__data
     : (globalThis.__hyxoEmbedSessions = { __data: new Map() }).__data;
@@ -208,7 +210,7 @@ async function handleEmbedBuilder(client, interaction) {
     const msgId = message.id;
 
     if (!embedSessions.has(msgId)) {
-        embedSessions.set(msgId, {
+        embedSessions.set(msgId, seeded.get(msgId) || {
             ownerId: encodedOwnerId || interaction.user.id,
             title: null,
             description: null,
@@ -239,9 +241,10 @@ async function handleEmbedBuilder(client, interaction) {
         if (session.description) final.setDescription(session.description);
         if (session.imageUrl) final.setImage(session.imageUrl);
 
+        SavedEmbeds.remember({ guild: interaction.guild, author: interaction.user }, 'embed', final);
         await message.channel.send({ embeds: [final], raw: true });
         embedSessions.delete(msgId);
-        await interaction.update({ embeds: [EmbedHelper.success('✅ Embed envoyé !')], components: [] });
+        await interaction.update({ embeds: [EmbedHelper.success('✅ Embed envoyé ! `+saveembed <nom>` pour le garder.')], components: [] });
         return;
     }
 

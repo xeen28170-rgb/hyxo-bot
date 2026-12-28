@@ -1,5 +1,6 @@
 'use strict';
 
+const BotControl = require('../../services/botControlService');
 const EmbedHelper = require('../../utils/embedBuilder');
 
 module.exports = {
@@ -13,7 +14,6 @@ module.exports = {
         const status = args[0]?.toLowerCase();
         if (!valid.includes(status)) return message.channel.send({ embeds: [EmbedHelper.error('Statut invalide (online, idle, dnd, invisible).')] });
 
-        client.user.setStatus(status);
-        message.channel.send({ embeds: [EmbedHelper.success(`Statut changé en : **${status}**`)] });
+        return BotControl.setStatus(client, message, status);
     },
 };

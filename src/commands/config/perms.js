@@ -24,6 +24,9 @@ module.exports = {
             '**Rôles administrateurs:**',
             (settings.adminRoles || []).map(id => `<@&${id}>`).join(', ') || 'Aucun',
             '',
+            '**Paliers:**',
+            Object.entries(settings.config?.permLevels || {}).filter(([, ids]) => ids.length).map(([level, ids]) => `**${level}** · ${ids.map(id => `<@&${id}>`).join(', ')}`).join('\n') || 'Aucun',
+            '',
             '**Autorisations personnalisées:**',
             entries.join('\n').slice(0, 2500) || 'Aucune',
         ].join('\n'), { color: 0xFF0000 });

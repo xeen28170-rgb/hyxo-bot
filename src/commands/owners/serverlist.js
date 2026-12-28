@@ -7,6 +7,7 @@ const PermissionsHelper = require('../../utils/permissions');
 
 module.exports = {
     name: 'serverlist',
+    aliases: ['server list'],
     category: 'owners',
     ownerOnly: true,
     description: 'Affiche la liste des serveurs où se trouve le bot',

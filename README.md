@@ -16,7 +16,7 @@ Modération · Antiraid · Tickets · Backups · Giveaways · Vocaux temporaires
 
 ## ✨ Pourquoi Hyxo ?
 
-- **Plus de 140 commandes** en français et en anglais, prêtes à l'emploi.
+- **Plus de 430 commandes** en français et en anglais, prêtes à l'emploi.
 - **Une vraie protection antiraid** : seuls les owners et la whitelist échappent aux sanctions.
 - **Tout se configure depuis Discord** avec des menus, des boutons et des embeds. Aucun panel web à gérer.
 - **Gratuit.**

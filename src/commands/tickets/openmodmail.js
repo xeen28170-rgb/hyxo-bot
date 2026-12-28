@@ -1,36 +1,23 @@
 'use strict';
 
-const EmbedHelper = require('../../utils/embedBuilder');
 const Helpers = require('../../utils/helpers');
-const { getGuildSettings } = require('../../utils/guildSettings');
+const Mail = require('../../services/mailService');
+const { ok, fail } = require('../../utils/commandKit');
 
 module.exports = {
     name: 'openmodmail',
+    aliases: ['openmail'],
     category: 'tickets',
-    description: 'Ouvre un ticket manuellement avec un membre du serveur',
-    usage: '<membre>',
+    description: 'Ouvre une discussion privée entre le staff et un membre',
+    usage: '<@membre>',
     permissions: ['ManageMessages'],
+    botPermissions: ['ManageChannels'],
+    cooldown: 5,
     async run(client, message, args) {
-        const member = await Helpers.resolveMember(message.guild, args[0]);
-        if (!member) return message.channel.send({ embeds: [EmbedHelper.error('Membre introuvable.')] });
-        if (member.user.bot) return message.channel.send({ embeds: [EmbedHelper.error('Impossible d\'ouvrir un ticket avec un bot.')] });
-
-        const settings = message.guildSettings || await getGuildSettings(client, message.guild.id);
-        const modmailCategory = settings.config?.modmailCategory;
-
-        const category = modmailCategory ? message.guild.channels.cache.get(modmailCategory) : null;
-
-        const ticketChannel = await message.guild.channels.create({
-            name: `modmail-${member.user.username}`,
-            parent: category || null,
-            permissionOverwrites: [
-                { id: message.guild.id, deny: ['ViewChannel'] },
-                { id: member.id, deny: ['ViewChannel'] },
-                { id: message.author.id, allow: ['ViewChannel', 'SendMessages'] },
-            ],
-        });
-
-        ticketChannel.send({ embeds: [EmbedHelper.info(`📩 Modmail — ${member.user.tag}`, `Ticket ouvert manuellement par <@${message.author.id}>.\nLe membre ne recevra pas de notification tant qu'aucun message n'est envoyé.`, { color: 0xFF0000 })] });
-        message.channel.send({ embeds: [EmbedHelper.success(`Ticket ouvert : <#${ticketChannel.id}>`)] });
+        const member = await Helpers.resolveMember(message.guild, args.join(' '));
+        if (!args.length || !member) return fail(message, 'Membre introuvable.');
+        if (member.user.bot) return fail(message, 'Impossible d\'écrire à un bot.');
+        const { channel, created } = await Mail.open(client, message.guild, member.user, message.author);
+        return ok(message, created ? `Mail ouvert : <#${channel.id}>. Le membre ne reçoit rien tant que tu n'as pas écrit dans ce salon.` : `Un mail est déjà ouvert avec ce membre : <#${channel.id}>.`);
     },
 };

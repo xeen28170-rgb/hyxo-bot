@@ -17,6 +17,8 @@ module.exports = {
         
         const isCreator = PermissionsHelper.isBotOwner(client, message.author.id);
 
+        // « +owner @membre » ou « +owner @rôle » : ajout direct.
+        if (/^(<@[!&]?\d+>|\d{15,})$/.test(args[0] || '')) args = ['add', ...args];
         const sub = args[0]?.toLowerCase();
 
         // ─── OWNER GLOBAL (créateur du bot uniquement) ───

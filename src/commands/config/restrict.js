@@ -1,15 +1,19 @@
 'use strict';
 
+const { restrictMember } = require('../../utils/memberRestrictions');
 const EmbedHelper = require('../../utils/embedBuilder');
 const Helpers = require('../../utils/helpers');
 
 module.exports = {
     name: 'restrict',
     category: 'config',
-    description: 'Rend un émoji accessible seulement aux personnes ayant le ou les rôles précisés',
-    usage: '<émoji> <rôle>',
+    description: 'Interdit une commande à un membre, ou réserve un émoji à un rôle',
+    usage: '<@membre> <commande> | <émoji> <rôle>',
     permissions: ['ManageRoles'],
     async run(client, message, args) {
+        // « +restrict @membre commande » : restriction d'une commande pour un membre.
+        if (/^(<@!?\d+>|\d{15,})$/.test(args[0] || '')) return restrictMember(client, message, args, true);
+
         const emojiArg = args[0];
         const role = Helpers.resolveRole(message.guild, args.slice(1).join(' '));
 

@@ -10,7 +10,7 @@ Textes prêts à copier-coller. Remplace `1538271225640652810` partout.
 ## 1. Description courte (top.gg, discordbotlist, App Directory)
 
 **FR (≤ 200 caractères)**
-> Bot tout-en-un gratuit : antiraid, automod, modération, tickets, backups, giveaways et vocaux temporaires. Plus de 140 commandes, tout se configure depuis Discord.
+> Bot tout-en-un gratuit : antiraid, automod, modération, tickets, backups, giveaways et vocaux temporaires. Plus de 430 commandes, tout se configure depuis Discord.
 
 **EN**
 > Free all-in-one bot: anti-raid, automod, moderation, tickets, backups, giveaways and temp voice channels. 140+ commands, fully configurable from Discord.
@@ -57,7 +57,7 @@ Ban, tempban, kick, mute, timeout, warns, prison, lock/hide, historique des sanc
 ✅ Tickets avec transcriptions
 ✅ Backups en un clic
 ✅ Giveaways, vocaux temporaires, logs
-✅ +140 commandes, 100 % gratuit
+✅ +430 commandes, 100 % gratuit
 
 ➕ Inviter : https://discord.com/oauth2/authorize?client_id=1538271225640652810&scope=bot+applications.commands&permissions=8
 ```

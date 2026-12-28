@@ -40,7 +40,8 @@ const ACTION_COLORS = {
 };
 
 // Palette de couleurs — sobre, moderne, cohérent
-const Colors = Brand.colors;
+// Copie modifiable : +theme change la couleur principale (Brand.colors est figé).
+const Colors = { ...Brand.colors };
 
 // Réponses courtes : une icône suffit, sans horodatage décoratif.
 function statusEmbed(kind, description, options = {}) {

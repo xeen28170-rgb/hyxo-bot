@@ -5,13 +5,15 @@ const EmbedHelper = require('./embedBuilder');
 const { disabledRows } = require('./menuLifetime');
 const pending = new Set();
 const controls = new Map();
-const MASS = new Set(['massiverole', 'unmassiverole', 'unbanall', 'unmuteall', 'unprisonall', 'unlaisseall', 'lockall', 'unlockall', 'hideall', 'unhideall', 'global-lock', 'bringall', 'voicemove', 'clearowners', 'clearcustoms', 'unblall', 'renew', 'cleanup', 'clear', 'raidcleaner', 'derankall', 'gunban']);
+const MASS = new Set(['massiverole', 'unmassiverole', 'unbanall', 'unmuteall', 'unprisonall', 'unlaisseall', 'lockall', 'unlockall', 'hideall', 'unhideall', 'global-lock', 'bringall', 'voicemove', 'clearowners', 'clearcustoms', 'unblall', 'renew', 'cleanup', 'clear', 'raidcleaner', 'derankall', 'gunban', 'clearemoji', 'delete', 'deleterole', 'nickrole', 'closeall', 'closeallmail', 'clearembed', 'clearcontainer', 'reboot', 'default', 'resetbot', 'leave', 'everping', 'hereping']);
 
 function needsConfirmation(command, args) {
     if (MASS.has(command.name)) return true;
     const sub = args[0]?.toLowerCase();
-    return (['ban', 'kick', 'derank', 'delowner'].includes(command.name) && Boolean(args[0]))
+    return (['ban', 'kick', 'derank', 'delowner', 'blacklist', 'blbot'].includes(command.name) && Boolean(args[0]))
         || (command.name === 'owner' && (['remove', 'del'].includes(sub) || (sub === 'global' && ['remove', 'del'].includes(args[1]?.toLowerCase()))))
+        || (command.name === 'clearinvites' && !sub)
+        || (command.name === 'lockinvite' && sub === 'on')
         || (command.name === 'custom' && sub === 'del')
         || (command.name === 'tempvoc' && sub === 'delete')
         || (['ticket', 'ticket-manage'].includes(command.name) && sub === 'close')

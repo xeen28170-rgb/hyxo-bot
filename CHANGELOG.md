@@ -1,5 +1,17 @@
 # Changelog
 
+## Salons, rôles, embeds, jeux, tickets, giveaways, logs, invitations et gestion du bot
+
+- 173 nouvelles commandes et une catégorie Amusant dans l'aide.
+- Rôles : rôles protégés, limités, par réaction, menu de rôles, rôle pour le tag du serveur, sauvegarde des rôles d'un membre.
+- Modmail complet : un message privé au bot ouvre un salon pour le staff, qui répond depuis ce salon.
+- Tickets : convocations, réouverture, fermeture automatique, messages importants, raison de fermeture.
+- Suivi des invitations, conditions et blacklist de giveaway, bingo, embeds et containers enregistrés.
+- Paliers de permissions (`+setperm <1-9|gs|gp|ga> <@rôle>`), restrictions par membre, buyers.
+- Logs d'emojis, d'invitations, de réactions et de commandes utilisées.
+- Corrections : statut et activité du bot remplacés après 30 secondes, `+theme` en erreur, `+piconly off` supprimé dans son propre salon.
+
+
 ## Antiraid, modération, vocal et informations
 
 - 14 nouvelles protections : admin, emojis, stickers, sons, timeouts, rétrogradations, actions rapides, déconnexions et déplacements vocaux, invitations, fils, transfert de propriété.

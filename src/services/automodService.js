@@ -340,7 +340,9 @@ const AutomodService = {
         }
 
         if (automod.selfieChannels?.includes(message.channelId)) {
-            if (!message.attachments.size && !message.embeds.length) {
+            // Le staff garde ses commandes dans ce salon, sinon « +piconly off » y serait supprimé.
+            const staffCommand = settings.prefix && message.content?.startsWith(settings.prefix) && message.member?.permissions.has('ManageMessages');
+            if (!message.attachments.size && !message.embeds.length && !staffCommand) {
                 return { reason: 'selfie', moduleKey: 'selfieChannels', count: 1 };
             }
         }

@@ -5,7 +5,7 @@ const { linkRow } = require('../../utils/botLinks');
 
 module.exports = {
     name: 'invite',
-    aliases: ['inviter', 'links'],
+    aliases: ['links'],
     category: 'utility',
     description: 'Ajouter Hyxo sur un autre serveur.',
     usage: '-invite',

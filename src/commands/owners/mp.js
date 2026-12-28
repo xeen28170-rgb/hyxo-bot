@@ -5,12 +5,15 @@ const Helpers = require('../../utils/helpers');
 
 module.exports = {
     name: 'mp',
+    aliases: ['dm'],
     category: 'owners',
     ownerOnly: true,
     description: 'Envoie un message privé à un membre via le bot',
-    usage: '<membre> <message>',
+    usage: '<membre | ID de serveur> <message>',
     async run(client, message, args) {
-        const target = await Helpers.resolveUser(client, args[0]);
+        // ID d'un serveur du bot : message envoyé à son propriétaire.
+        const guild = client.guilds.cache.get(args[0]);
+        const target = guild ? await client.users.fetch(guild.ownerId).catch(() => null) : await Helpers.resolveUser(client, args[0]);
         const text = args.slice(1).join(' ');
 
         const prefix = message.guildSettings?.prefix || client.prefix;

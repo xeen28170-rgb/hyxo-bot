@@ -6,6 +6,7 @@ const EmbedHelper = require('../../utils/embedBuilder');
 
 module.exports = {
     name: 'remind',
+    aliases: ['reminder', 'remindme'],
     category: 'utility',
     description: 'Se faire envoyer un rappel.',
     usage: '-remind <temps> <message>',

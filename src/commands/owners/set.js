@@ -224,6 +224,7 @@ async function openPanel(client, message) {
 
 module.exports = {
     name: 'set',
+    aliases: ['editbot'],
     category: 'config',
     permissions: ['ManageGuild'],
     description: 'Change le profil du bot sur ce serveur : nom, photo, bannière et bio',

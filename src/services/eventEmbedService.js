@@ -7,7 +7,7 @@ const Helpers = require('../utils/helpers');
 const EmbedHelper = require('../utils/embedBuilder');
 const { ok, fail, info, setConfig } = require('../utils/commandKit');
 
-const LABELS = { join: 'arrivée', leave: 'départ', boost: 'boost' };
+const LABELS = { join: 'd\'arrivée', leave: 'de départ', boost: 'de boost' };
 const DEFAULTS = {
     join: { title: 'Bienvenue', description: '{user} vient d\'arriver sur **{server}** ! Nous sommes maintenant {count}.' },
     leave: { title: 'Départ', description: '**{name}** a quitté **{server}**. Nous sommes maintenant {count}.' },
@@ -49,7 +49,7 @@ const EventEmbeds = {
         const name = `${p}${kind}embed`;
 
         if (!sub || sub === 'list') {
-            await info(message, `Embed de ${LABELS[kind]}`, [
+            await info(message, `Embed ${LABELS[kind]}`, [
                 `**État** · ${config.enabled ? 'activé' : 'désactivé'}`,
                 `**Salon** · ${config.channelId ? `<#${config.channelId}>` : 'aucun'}`,
                 '',
@@ -61,13 +61,13 @@ const EventEmbeds = {
         }
         if (['disable', 'off'].includes(sub)) {
             await save({ enabled: false });
-            return ok(message, `Embed de ${LABELS[kind]} **désactivé**.`);
+            return ok(message, `Embed ${LABELS[kind]} **désactivé**.`);
         }
         if (['enable', 'on', 'channel', 'salon'].includes(sub)) {
             const channel = args[1] ? Helpers.resolveChannel(message.guild, args[1]) : message.guild.channels.cache.get(config.channelId) || message.channel;
             if (!channel?.isTextBased?.()) return fail(message, 'Salon introuvable.');
             await save({ enabled: true, channelId: channel.id });
-            return ok(message, `Embed de ${LABELS[kind]} activé dans <#${channel.id}>.`);
+            return ok(message, `Embed ${LABELS[kind]} activé dans <#${channel.id}>.`);
         }
         if (['create', 'edit'].includes(sub)) {
             const [title, ...text] = rest.split('|').map(s => s.trim());
@@ -80,7 +80,7 @@ const EventEmbeds = {
             if (rest !== 'off' && !/^https:\/\/\S+$/.test(rest)) return fail(message, 'Le lien doit commencer par https:// (ou `off`).');
             await save({ image: rest === 'off' ? null : rest });
         } else return fail(message, 'Option inconnue : `create`, `color`, `image`, `enable`, `disable` ou `list`.');
-        return ok(message, `Embed de ${LABELS[kind]} mis à jour.${config.enabled ? '' : ` Active-le avec \`${name} enable #salon\`.`}`);
+        return ok(message, `Embed ${LABELS[kind]} mis à jour.${config.enabled ? '' : ` Active-le avec \`${name} enable #salon\`.`}`);
     },
 };
 

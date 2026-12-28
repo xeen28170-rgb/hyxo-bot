@@ -7,6 +7,7 @@ const HELP_CATEGORIES = {
     moderation: { label: 'Modération', emoji: '🔨', description: 'Sanctions, rôles, salons et actions de modération.', color: 0xF2475E },
     vocal: { label: 'Vocal', emoji: '🔊', description: 'Modération vocale : mute, déplacements, accès aux salons.', color: 0x57A8F2 },
     server: { label: 'Serveur', emoji: '⚙️', description: 'Configuration, logs, statistiques, tickets et vocaux temporaires.', color: 0xF4B63F },
+    fun: { label: 'Amusant', emoji: '🎲', description: 'Jeux, GIF, tirages au sort, traduction et recherche Steam.', color: 0xF4903F },
     community: { label: 'Communauté', emoji: '🎉', description: 'Giveaways, suggestions et commandes personnalisées.', color: 0xEE62AE },
     utility: { label: 'Infos & outils', emoji: '🔎', description: 'Profils, infos du serveur et outils rapides.', color: 0x2EC4D6 },
     ownerbot: { label: 'Owner Bot', emoji: '🔧', description: 'Commandes réservées aux owners du bot.', color: 0x737B87 },
@@ -211,7 +212,7 @@ function legacyCategory(command) {
 
     const category = command.category;
     const name = command.name;
-    if (category === 'vocal') return 'vocal';
+    if (category === 'vocal' || category === 'fun') return category;
 
     if (category === 'owners') return 'ownerbot';
     if (HELP_CATEGORY_BY_COMMAND.has(name)) return HELP_CATEGORY_BY_COMMAND.get(name);

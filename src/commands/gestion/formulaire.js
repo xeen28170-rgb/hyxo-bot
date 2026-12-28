@@ -4,13 +4,13 @@ const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const EmbedHelper = require('../../utils/embedBuilder');
 const { getGuildSettings } = require('../../utils/guildSettings');
 const Helpers = require('../../utils/helpers');
-const { ok, fail, setConfig } = require('../../utils/commandKit');
+const { ok, fail, info, setConfig } = require('../../utils/commandKit');
 
 module.exports = {
     name: 'formulaire',
     category: 'gestion',
     description: 'Crée un formulaire auquel les membres peuvent répondre en appuyant sur un bouton',
-    usage: '[salon <salon>]',
+    usage: '[create] | list | salon <salon>',
     permissions: ['ManageMessages'],
     async run(client, message, args) {
         const settings = message.guildSettings || await getGuildSettings(client, message.guild.id);
@@ -20,6 +20,11 @@ module.exports = {
             await setConfig(client, message.guild.id, { 'config.formulaireLogChannel': target.id });
             return ok(message, `Les réponses au formulaire iront dans <#${target.id}>.`);
         }
+        if (args[0]?.toLowerCase() === 'list') {
+            const id = settings.config?.formulaireLogChannel;
+            return info(message, 'Formulaires', `**Formulaire** · ${id ? `réponses dans <#${id}>` : 'aucun salon de réponses'}\n**Présentation (+meetform)** · ${settings.config?.meetform?.channelId ? `réponses dans <#${settings.config.meetform.channelId}>` : 'non configurée'}`);
+        }
+        if (args[0]?.toLowerCase() === 'create') args = args.slice(1);
         const logChannelId = settings.config?.formulaireLogChannel;
         const logChannel = logChannelId ? message.guild.channels.cache.get(logChannelId) : null;
 
