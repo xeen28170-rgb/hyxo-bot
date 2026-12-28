@@ -11,14 +11,6 @@ const path = require('node:path');
 
 const ASSETS = path.join(__dirname, '../../assets');
 
-let banner = null;
-function helpBanner() {
-    if (banner) return banner;
-    const file = path.join(ASSETS, 'help-banner.gif');
-    banner = fs.existsSync(file) ? fs.readFileSync(file) : Buffer.from(require('../assets/helpBanner'), 'base64');
-    return banner;
-}
-
 let fontFiles = null;
 /** Chemins des polices pour resvg, qui ne sait lire que des fichiers. */
 function cardFontFiles() {
@@ -38,4 +30,4 @@ function cardFontFiles() {
     return fontFiles;
 }
 
-module.exports = { helpBanner, cardFontFiles };
+module.exports = { cardFontFiles };
