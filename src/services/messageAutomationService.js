@@ -20,6 +20,13 @@ const cleanedUp = new Set();
 module.exports = {
     wasCleanedUp: id => cleanedUp.has(id),
 
+    /** Supprime un message sans le garder dans -snipe ni dans les logs de messages supprimés. */
+    silentDelete(message) {
+        cleanedUp.add(message.id);
+        setTimeout(() => cleanedUp.delete(message.id), 60_000).unref?.();
+        return message.delete().catch(() => {});
+    },
+
     async onMessage(message, settings) {
         if (settings.config?.autopublishChannels?.includes(message.channelId)
             && message.channel.type === ChannelType.GuildAnnouncement && !message.flags?.has(MessageFlags.Crossposted)) {

@@ -5,6 +5,7 @@ const Helpers = require('../../utils/helpers');
 
 module.exports = {
     name: 'pic',
+    aliases: ['avatar'],
     category: 'utility',
     description: 'Permet de récupérer la photo de profil de quelqu\'un ou l\'icône/bannière du serveur',
     usage: '[membre | server pic | server banner]',

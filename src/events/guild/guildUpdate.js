@@ -29,6 +29,12 @@ module.exports = {
             }
         }
 
+        if (oldGuild.ownerId && newGuild.ownerId && oldGuild.ownerId !== newGuild.ownerId) {
+            const settings = await getGuildSettings(client, newGuild.id, { create: false });
+            await AntiraidService.handleOwnerTransfer(client, oldGuild.ownerId, newGuild, settings)
+                .catch(error => Logger.error('[ANTIRAID] Transfert de propriété:', { message: error.message }));
+        }
+
         if (
             oldGuild.name !== newGuild.name ||
             oldGuild.premiumSubscriptionCount !== newGuild.premiumSubscriptionCount ||

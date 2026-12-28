@@ -1,17 +1,23 @@
 'use strict';
 
-const EmbedHelper = require('../../utils/embedBuilder');
+const Sanction = require('../../models/Sanction');
+const Helpers = require('../../utils/helpers');
+const { sendList } = require('../../utils/commandKit');
 
 module.exports = {
     name: 'banlist',
     category: 'moderation',
-    description: 'Affiche la liste des bannissements en cours sur le serveur',
+    description: 'Affiche les bannissements en cours, ou l\'historique du bot avec « db »',
+    usage: '[db]',
     permissions: ['BanMembers'],
-    async run(client, message) {
+    botPermissions: ['BanMembers'],
+    async run(client, message, args) {
+        if (args[0]?.toLowerCase() === 'db') {
+            const list = (await Sanction.find({ guildId: message.guild.id }))
+                .filter(s => ['ban', 'tempban', 'softban'].includes(s.type) && !s.deleted).sort((a, b) => b.createdAt - a.createdAt);
+            return sendList(message, 'Historique des bans', list.map(s => `**#${s.caseId}** · <@${s.userId}> · ${s.type} · ${Helpers.discordTimestamp(s.createdAt, 'R')}`), { empty: 'Aucun ban enregistré.' });
+        }
         const bans = await message.guild.bans.fetch();
-        if (!bans.size) return message.channel.send({ embeds: [EmbedHelper.error('Personne n\'est banni.')] });
-
-        const embed = EmbedHelper.info('🔨 Liste des bannissements', bans.map(b => `${b.user.tag} (\`${b.user.id}\`)`).join('\n').slice(0, 2048), { color: 0xFF0000 });
-        message.channel.send({ embeds: [embed] });
+        return sendList(message, 'Bannissements', bans.map(b => `${b.user.tag} (\`${b.user.id}\`)`), { empty: 'Personne n\'est banni.' });
     },
 };

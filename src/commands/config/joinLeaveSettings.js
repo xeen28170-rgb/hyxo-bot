@@ -6,6 +6,7 @@ const { getGuildSettings } = require('../../utils/guildSettings');
 
 module.exports = {
     name: 'join-settings',
+    aliases: ['leavesettings'],
     category: 'config',
     description: 'Affiche un menu interactif pour paramétrer les arrivées',
     permissions: ['ManageGuild'],

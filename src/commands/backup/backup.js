@@ -9,6 +9,7 @@ const Helpers = require('../../utils/helpers');
 
 module.exports = {
     name: 'backup',
+    aliases: ['backupserver'],
     category: 'backup',
     ownerOnly: false,
     description: 'Gérer les backups du serveur.',

@@ -2,22 +2,22 @@
 
 const AntiraidService = require('../../services/antiraidService');
 const EmbedHelper     = require('../../utils/embedBuilder');
+const { usedName }    = require('../../utils/commandKit');
 
 module.exports = {
     name: 'lockdown',
-    aliases: ['ld', 'unlockdown'],
+    aliases: ['ld', 'unlockdown', 'serverlock'],
     category: 'automod',
     description: 'Verrouille ou déverrouille tous les salons du serveur.',
-    usage: '-lockdown | -unlockdown',
+    usage: '-lockdown [on/off] | -unlockdown',
     permissions: ['ManageGuild'],
     botPermissions: ['ManageChannels'],
 
-    async run(client, message) {
+    async run(client, message, args = []) {
         const guild = message.guild;
         const settings = message.guildSettings;
 
-        const usedAlias = message.content.trim().split(/\s+/)[0].replace(settings?.prefix || client.prefix, '').toLowerCase();
-        const isUnlock = usedAlias === 'unlockdown';
+        const isUnlock = usedName(client, message) === 'unlockdown' || args[0]?.toLowerCase() === 'off';
 
         const reason = isUnlock ? 'Unlock manuel' : 'Lockdown manuel';
         const fullReason = `[${isUnlock ? 'UNLOCK' : 'LOCKDOWN'}] ${message.author.tag} — ${reason}`;

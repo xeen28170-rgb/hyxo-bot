@@ -2,14 +2,20 @@
 
 const Ticket = require('../../models/Ticket');
 const EmbedHelper = require('../../utils/embedBuilder');
+const nickCommand = require('../moderation/nick');
 
 module.exports = {
     name: 'rename',
     category: 'tickets',
-    description: 'Permet de renommer un ticket',
-    usage: '<nom>',
+    description: 'Renomme un ticket, ou un membre si tu le mentionnes',
+    usage: '<nom> | <membre> <pseudo>',
     permissions: ['ManageMessages'],
     async run(client, message, args) {
+        // « +rename @membre pseudo » : renomme le membre, avec les règles de +nick.
+        if (/^<@!?\d{17,20}>$/.test(args[0] || '')) {
+            if (!message.member.permissions.has('ManageNicknames')) return message.channel.send({ embeds: [EmbedHelper.error('Il faut la permission Gérer les pseudos.')] });
+            return nickCommand.run(client, message, args);
+        }
         const ticket = await Ticket.findOne({ channelId: message.channel.id, status: 'open' });
         if (!ticket) return message.channel.send({ embeds: [EmbedHelper.error('Ce salon n\'est pas un ticket ouvert.')] });
 

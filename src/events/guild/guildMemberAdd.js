@@ -49,7 +49,7 @@ module.exports = {
             const settings = await getGuildSettings(client, guild.id);
 
             // Antiraid d'abord : un compte expulsé ne reçoit pas de message de bienvenue.
-            if (settings?.antiraid?.enabled && await AntiraidService.handleMemberJoin(client, member, settings)) return;
+            if ((settings?.antiraid?.enabled || settings?.antiraid?.creationLimit) && await AntiraidService.handleMemberJoin(client, member, settings)) return;
 
             scheduleStatsUpdate(client, guild, 'member_add', 15_000);
 

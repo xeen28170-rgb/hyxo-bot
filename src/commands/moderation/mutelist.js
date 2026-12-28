@@ -1,6 +1,6 @@
 'use strict';
 
-const EmbedHelper = require('../../utils/embedBuilder');
+const { sendList } = require('../../utils/commandKit');
 
 module.exports = {
     name: 'mutelist',
@@ -10,11 +10,7 @@ module.exports = {
     async run(client, message) {
         const settings = message.guildSettings || client.cache.getGuild(message.guild.id);
         const muteRoleId = settings?.moderation?.muteRole;
-        if (!muteRoleId) return message.channel.send({ embeds: [EmbedHelper.error('Rôle muet non configuré.')] });
-
-        const muted = message.guild.members.cache.filter(m => m.roles.cache.has(muteRoleId));
-        const embed = EmbedHelper.info('🔇 Membres muets', muted.map(m => `${m.user.tag} (\`${m.id}\`)`).join('\n') || 'Aucun membre muet.', { color: 0xFF0000 });
-        
-        message.channel.send({ embeds: [embed] });
+        const muted = message.guild.members.cache.filter(m => m.roles.cache.has(muteRoleId) || m.communicationDisabledUntilTimestamp > Date.now());
+        return sendList(message, 'Membres muets', muted.map(m => `${m.user.tag} (\`${m.id}\`)`), { empty: 'Aucun membre muet.' });
     },
 };

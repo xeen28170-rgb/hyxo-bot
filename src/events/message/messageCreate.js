@@ -11,6 +11,7 @@ const BlacklistService = require('../../services/blacklistService');
 const MessageAutomation = require('../../services/messageAutomationService');
 const Logger = require('../../utils/logger');
 const QuizService = require('../../services/quizService');
+const ServerTools = require('../../services/serverToolsService');
 const PerfMonitor = require('../../utils/performanceMonitor');
 const { accessContext, commandAccess } = require('../../utils/commandAccess');
 const { context, presentationMessage } = require('../../utils/commandPresentation');
@@ -55,9 +56,14 @@ module.exports = {
             if (antiEveryoneBlocked) return;
         }
 
+        if (settings.antiraid?.enabled && await AntiraidService.handleThreadMessage(client, message, settings)) return;
+
         // Les protections restent bloquantes, pas les réactions décoratives.
         void MessageAutomation.onMessage(message, settings).catch(error => {
             Logger.error('[MessageAutomation]', error.message);
+        });
+        void ServerTools.onMessage(message, settings).catch(error => {
+            Logger.error('[ServerTools]', { message: error.message });
         });
         // Réponse au quiz (une lettre seule dans le salon du quiz) : rien d'autre à faire.
         if (await QuizService.onMessage(message)) return;

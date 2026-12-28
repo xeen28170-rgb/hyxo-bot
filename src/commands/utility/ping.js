@@ -12,6 +12,7 @@ function verdict(ms) {
 
 module.exports = {
     name: 'ping',
+    aliases: ['latence'],
     category: 'utility',
     description: 'Voir la latence du bot et ce qui le ralentit.',
     usage: '-ping',

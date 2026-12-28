@@ -5,6 +5,9 @@ const EmbedHelper = require('../../utils/embedBuilder');
 const Helpers = require('../../utils/helpers');
 const Logger = require('../../utils/logger');
 
+// Retirée de l'historique. Une sanction temporaire en cours reste active pour se lever à l'heure prévue.
+const hide = s => Sanction.updateOne({ _id: s._id }, { deleted: true, active: Boolean(s.active && s.expiresAt) });
+
 module.exports = {
     name: 'sanctions',
     category: 'moderation',
@@ -21,18 +24,18 @@ module.exports = {
                 if (!caseId) return message.channel.send({ embeds: [EmbedHelper.error(`❌ Usage: \`${prefix}sanctions del <caseId>\``)] });
 
                 const all = await Sanction.find({ guildId: message.guild.id });
-                const sanction = all.find(s => s.caseId === caseId);
+                const sanction = all.find(s => s.caseId === caseId && !s.deleted);
 
                 if (!sanction) return message.channel.send({ embeds: [EmbedHelper.error(`❌ Aucune sanction avec le cas #${caseId} trouvée.`)] });
 
-                await Sanction.updateOne({ _id: sanction._id }, { active: false });
+                await hide(sanction);
                 return message.channel.send({ embeds: [EmbedHelper.success(`✅ Sanction #${caseId} supprimée avec succès.`)] });
             }
 
             if (sub === 'clear' && args[1]?.toLowerCase() === 'all') {
-                const all = await Sanction.find({ guildId: message.guild.id });
+                const all = (await Sanction.find({ guildId: message.guild.id })).filter(s => !s.deleted);
                 for (const s of all) {
-                    await Sanction.updateOne({ _id: s._id }, { active: false });
+                    await hide(s);
                 }
                 return message.channel.send({ embeds: [EmbedHelper.success(`✅ Toutes les sanctions du serveur ont été supprimées (${all.length}).`)] });
             }
@@ -41,9 +44,9 @@ module.exports = {
                 const target = await Helpers.resolveUser(client, args[1], message.guild);
                 if (!target) return message.channel.send({ embeds: [EmbedHelper.error('❌ Membre introuvable.')] });
 
-                const all = await Sanction.find({ guildId: message.guild.id, userId: target.id || target.user?.id });
+                const all = (await Sanction.find({ guildId: message.guild.id, userId: target.id || target.user?.id })).filter(s => !s.deleted);
                 for (const s of all) {
-                    await Sanction.updateOne({ _id: s._id }, { active: false });
+                    await hide(s);
                 }
                 return message.channel.send({ embeds: [EmbedHelper.success(`✅ Toutes les sanctions de **${target.user?.username || target.username}** ont été supprimées (${all.length}).`)] });
             }
@@ -57,7 +60,7 @@ module.exports = {
             const targetTag = user?.user?.username || user?.username || message.author.username;
 
             const allSanctions = await Sanction.find({ guildId: message.guild.id, userId: targetId });
-            const sanctions = allSanctions.sort((a, b) => b.createdAt - a.createdAt);
+            const sanctions = allSanctions.filter(s => !s.deleted).sort((a, b) => b.createdAt - a.createdAt);
 
             if (!sanctions.length) {
                 return message.channel.send({

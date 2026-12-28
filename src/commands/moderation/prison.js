@@ -17,6 +17,7 @@ const PermissionsHelper = require('../../utils/permissions');
 const { isWhitelisted } = require('../../utils/whitelist');
 const { getGuildSettings, invalidateGuildSettings } = require('../../utils/guildSettings');
 const PrisonService = require('../../services/prisonService');
+const ServerTools = require('../../services/serverToolsService');
 
 const PANEL_COLOR = 0x2C2F33;
 
@@ -27,10 +28,10 @@ module.exports = {
     name: 'prison',
     category: 'moderation_config',
     description: 'Emprisonner un membre (-prison <membre>) ou configurer le système de prison via le panneau (-prison) / sous-commandes.',
-    usage: '-prison  (panneau de config)  |  -prison <@membre|ID> [raison]  |  -prison apply  |  -prison status  |  -prison disable',
+    usage: '-prison  (panneau de config)  |  -prison <@membre|ID> [durée] [raison]  |  -prison apply  |  -prison status  |  -prison disable',
     botPermissions: ['ManageRoles', 'ManageChannels'],
     cooldown: 5,
-    aliases: ['jail'],
+    aliases: ['jail', 'cellule'],
     async run(client, message, args) {
         const sub = args[0]?.toLowerCase();
 
@@ -64,7 +65,8 @@ async function handleImprison(client, message, args) {
         return message.channel.send({ embeds: [EmbedHelper.error('❌ Vous devez être **WL** ou **Owner** pour utiliser cette commande.')] });
     }
 
-    const reason = args.slice(1).join(' ') || 'Aucune raison fournie';
+    const duration = Helpers.parseDuration(args[1]);
+    const reason = args.slice(duration ? 2 : 1).join(' ') || 'Aucune raison fournie';
 
     const result = await PrisonService.imprison(client, message.guild, member, { reason });
     if (!result.ok) {
@@ -78,7 +80,8 @@ async function handleImprison(client, message, args) {
         return message.channel.send({ embeds: [EmbedHelper.error(messages[result.code] || '❌ Une erreur est survenue.')] });
     }
 
-    message.channel.send({ embeds: [EmbedHelper.success(`⛓️ ${member} a été envoyé en prison.\n**Raison :** ${reason}`)] });
+    ServerTools.setPrisonTimer(message.guild.id, member.id, duration);
+    message.channel.send({ embeds: [EmbedHelper.success(`⛓️ ${member} a été envoyé en prison${duration ? ` pour **${Helpers.formatDuration(duration)}**` : ''}.\n**Raison :** ${reason}`)] });
 
     // Message automatique dans le salon cellule avec une vraie mention Discord.
     try {

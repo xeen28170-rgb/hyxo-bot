@@ -4,6 +4,7 @@ const LogDispatcher = require('../../utils/logDispatcher');
 const EmbedHelper = require('../../utils/embedBuilder');
 const AutomodService = require('../../services/automodService');
 const { getGuildSettings } = require('../../utils/guildSettings');
+const { remember } = require('../../utils/snipes');
 
 module.exports = {
     name: 'messageUpdate',
@@ -24,6 +25,8 @@ module.exports = {
             const blocked = await AutomodService.check(client, newMessage, settings);
             if (blocked) return;
         }
+
+        remember(client, 'snipeedit', (newMessage.channel || oldMessage.channel).id, { content: oldContent, after: newContent, author });
 
         const embed = EmbedHelper.info('📝 Message Modifié', [
             `**Auteur:** ${author.tag} (\`${author.id}\`)`,

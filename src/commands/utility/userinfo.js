@@ -9,7 +9,7 @@ const MAX_ROLES = 3;
 const HEAVY = new Set(['ban', 'tempban', 'kick', 'mute', 'tempmute']);
 
 async function casier(guildId, userId) {
-    const sanctions = await Sanction.find({ guildId, userId }).catch(() => []);
+    const sanctions = (await Sanction.find({ guildId, userId }).catch(() => [])).filter(s => !s.deleted);
     const warns = sanctions.filter(s => s.type === 'warn' && s.active).length;
     const heavy = sanctions.filter(s => HEAVY.has(s.type)).length;
     const parts = [];
@@ -20,6 +20,7 @@ async function casier(guildId, userId) {
 
 module.exports = {
     name: 'user',
+    aliases: ['userinfo', 'profil'],
     category: 'utility',
     description: 'Affiche les informations relatives à un utilisateur',
     usage: '[membre]',

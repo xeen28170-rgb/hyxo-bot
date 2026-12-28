@@ -6,7 +6,7 @@ const { getGuildSettings, invalidateGuildSettings } = require('../../utils/guild
 
 module.exports = {
     name: 'antidown',
-    aliases: ['antivanity', 'antidownurl', 'protectedown'],
+    aliases: ['antivanity', 'antidownurl', 'protectedown', 'lockurl'],
     category: 'automod',
     description: 'Protège l\'URL vanity du serveur contre les changements. Toute tentative (hors owner bot) = ban automatique.',
     usage: '-antidown <on|off|view|restore on/off>',

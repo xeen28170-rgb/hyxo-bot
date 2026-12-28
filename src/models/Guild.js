@@ -94,14 +94,27 @@ function makeDefault(guildId) {
             enabled: false, raidPingRole: null, antichannel: 'off', antirole: 'off',
             antiwebhook: 'off', antiban: 'off', antikick: 'off', antiunban: 'off', antibot: 'off',
             antiupdate: 'off', antitoken: 'off', antieveryone: 'off', antihere: 'off', antideco: 'off',
-            blrank: 'off', punishment: 'derank', punishments: {}, thresholds: {
+            blrank: 'off', blrankType: 'danger',
+            antiadmin: 'off', antiemote: 'off', antisticker: 'off', antisoundboard: 'off', antitimeout: 'off',
+            antidowngrade: 'off', antifast: 'off', antivocdeco: 'off', antimove: 'off', anticreateinvite: 'off',
+            antimassvoice: 'off', antithread: 'off', antimassthread: 'off', antitransfer: 'off',
+            actions: {}, bypass: {},
+            // Ces protections visent surtout des membres sans rôle dangereux : un derank n'aurait aucun effet.
+            punishment: 'derank', punishments: {
+                anticreateinvite: 'timeout', antimassvoice: 'timeout', antithread: 'timeout', antimassthread: 'timeout',
+            }, thresholds: {
                 antichannel: '3/10s', antirole: '3/10s', antiban: '3/10s', antikick: '3/10s',
                 antiwebhook: '2/10s', antiunban: '5/10s', antibot: '1/10s', antiupdate: '3/10s',
                 antitoken: '2/10s', antieveryone: '3/10s', antihere: '3/10s', antideco: '5/10s',
+                antiemote: '3/10s', antisticker: '3/10s', antisoundboard: '3/10s', antitimeout: '5/10s',
+                antidowngrade: '5/10s', antifast: '10/10s', antivocdeco: '4/10s', antimove: '6/10s',
+                anticreateinvite: '5/60s', antimassvoice: '5/60s', antithread: '5/30s', antimassthread: '10/30s',
                 massjoin: 10, massjoinWindow: 8000
             },
             whitelist: [], blrankList: []
         },
+        // Vocal : antijoin = seuls les membres de la whitelist vocale entrent ; channels = salons interdits.
+        voiceGuard: { antijoin: false, whitelist: [], blacklist: [], channels: [] },
         honeypot: { enabled: false, channelId: null, punishment: 'softban' },
         antidown: {
             enabled: false,
@@ -120,6 +133,7 @@ function makeDefault(guildId) {
             antieveryone: { enabled: false, punishment: 'warn' },
             antihere: { enabled: false, punishment: 'warn' },
             badwords: { enabled: false, words: [], punishment: 'warn' },
+            anticaps: { enabled: false, percent: 70, punishment: 'warn' },
             selfieChannels: [], ignoredChannels: [], ignoredRoles: [],
             strikes: { warn: 3, timeout: 5, mute: 5, kick: 7, ban: 10 },
             timeoutDuration: 60 * 60 * 1000

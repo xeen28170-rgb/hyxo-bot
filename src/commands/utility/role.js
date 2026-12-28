@@ -5,6 +5,7 @@ const Helpers = require('../../utils/helpers');
 
 module.exports = {
     name: 'role',
+    aliases: ['roleinfo'],
     category: 'utility',
     description: 'Affiche les informations relatives à un rôle',
     usage: '<rôle>',

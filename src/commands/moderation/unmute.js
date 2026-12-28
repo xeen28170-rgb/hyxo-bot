@@ -4,6 +4,7 @@ const ModerationService = require('../../services/moderationService');
 const SanctionCard = require('../../services/sanctionCard');
 const EmbedHelper = require('../../utils/embedBuilder');
 const Helpers = require('../../utils/helpers');
+const timeoutCommand = require('./timeout');
 
 module.exports = {
     name: 'unmute',
@@ -18,6 +19,9 @@ module.exports = {
 
         const member = await Helpers.resolveMember(message.guild, args[0]);
         if (!member) return message.channel.send({ embeds: [EmbedHelper.error(message.t('general.invalid_user'))] });
+
+        // Mode timeout : il n'y a pas de rôle à retirer.
+        if (member.communicationDisabledUntilTimestamp > Date.now()) return timeoutCommand.run(client, message, [member.id, 'off']);
 
         const muteRoleId = message.guildSettings?.moderation?.muteRole;
         if (!muteRoleId) return message.channel.send({ embeds: [EmbedHelper.error(message.t('moderation.mute.no_mute_role'))] });

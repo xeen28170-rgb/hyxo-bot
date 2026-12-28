@@ -29,8 +29,22 @@ const SECURITY_MODULES = [
     { id: 'antitoken', label: 'Anti Token', emoji: '🔑', help: 'Ajout ou suppression d\'intégrations.' },
     { id: 'antieveryone', label: 'Anti Everyone', emoji: '📢', help: 'Mentions @everyone répétées.' },
     { id: 'antihere', label: 'Anti Here', emoji: '📣', help: 'Mentions @here répétées.' },
-    { id: 'antideco', label: 'Anti Deco', emoji: '🎨', help: 'Modifications de membres (pseudos, rôles, timeouts). Rôle critique donné = annulé. MAX déconseillé : punit aussi les modérateurs.' },
+    { id: 'antideco', label: 'Anti Membres', emoji: '🎨', softMax: true, help: 'Modifications de membres (pseudos, rôles). Rôle critique donné = annulé. MAX déconseillé : punit aussi les modérateurs.' },
+    { id: 'antiadmin', label: 'Anti Admin', emoji: '👑', help: 'Grade admin ou permission critique donné : annulé et sanctionné immédiatement.', noThreshold: true },
     { id: 'blrank', label: 'Blacklisted Rank', emoji: '⛔', help: 'Retire les rôles blacklistés (-blrank) dès qu\'ils sont donnés.', noThreshold: true },
+    { id: 'antiemote', label: 'Anti Emojis', emoji: '😀', page: 2, help: 'Création, suppression ou modification d\'emojis en masse.' },
+    { id: 'antisticker', label: 'Anti Stickers', emoji: '🏷️', page: 2, help: 'Création, suppression ou modification de stickers en masse.' },
+    { id: 'antisoundboard', label: 'Anti Sons', emoji: '🔊', page: 2, help: 'Création, suppression ou modification de sons en masse.' },
+    { id: 'antitimeout', label: 'Anti Timeout', emoji: '⏱️', page: 2, softMax: true, help: 'Mises en timeout en masse.' },
+    { id: 'antidowngrade', label: 'Anti Downgrade', emoji: '📉', page: 2, softMax: true, help: 'Retraits de rôles en masse.' },
+    { id: 'antifast', label: 'Anti Rapide', emoji: '⚡', page: 2, softMax: true, help: 'Trop d\'actions d\'administration d\'affilée, tous types confondus.' },
+    { id: 'antivocdeco', label: 'Anti Déco vocale', emoji: '🔌', page: 2, softMax: true, help: 'Membres déconnectés du vocal en masse.' },
+    { id: 'antimove', label: 'Anti Move', emoji: '↔️', page: 2, softMax: true, help: 'Membres déplacés en vocal en masse.' },
+    { id: 'anticreateinvite', label: 'Anti Invitations', emoji: '✉️', page: 2, softMax: true, manual: true, help: 'Toute invitation créée par un membre non whitelisté est supprimée. Hors préréglages.' },
+    { id: 'antimassvoice', label: 'Anti Masse Vocal', emoji: '📞', page: 2, softMax: true, help: 'Invitations vers des salons vocaux en masse.' },
+    { id: 'antithread', label: 'Anti Threads', emoji: '🧵', page: 2, softMax: true, help: 'Création de fils en masse : les fils sont supprimés.' },
+    { id: 'antimassthread', label: 'Anti Masse Threads', emoji: '🪢', page: 2, softMax: true, help: 'Ajouts massifs de membres dans des fils.' },
+    { id: 'antitransfer', label: 'Anti Transfert', emoji: '🔁', page: 2, softMax: true, alertOnly: true, noThreshold: true, help: 'Alerte si la propriété du serveur est transférée. Discord ne permet pas de l\'annuler.' },
 ].map(m => ({
     ...m,
     statePath: `antiraid.${m.id}`,
@@ -56,8 +70,8 @@ const PRESETS = {
     fortress: {
         label: 'Forteresse',
         emoji: '🚧',
-        // antideco reste en ON : en MAX il punirait les modérateurs.
-        states: id => (id === 'antideco' ? 'on' : 'max'),
+        // Certaines restent en ON : en MAX elles puniraient les modérateurs à la première action.
+        states: id => (SECURITY_MODULES.find(m => m.id === id)?.softMax ? 'on' : 'max'),
         extra: guild => ({
             'antiraid.autoLockdown': true,
             'antidown.enabled': true,
@@ -142,7 +156,7 @@ function renderHome(guild, settings, state) {
         '',
         ...SECURITY_MODULES.map(m => {
             const level = levelOf(settings, m);
-            const detail = level === 'off' ? '' : ` · ${punishmentOf(settings, m)}${thresholdOf(settings, m) && level === 'on' ? ` · ${thresholdOf(settings, m)}` : ''}`;
+            const detail = level === 'off' || m.alertOnly ? '' : ` · ${punishmentOf(settings, m)}${thresholdOf(settings, m) && level === 'on' ? ` · ${thresholdOf(settings, m)}` : ''}`;
             return `${levelInfo(level).emoji} ${m.emoji} **${m.label}** — ${levelInfo(level).label}${detail}`;
         }),
     ];
@@ -151,16 +165,19 @@ function renderHome(guild, settings, state) {
         .setDescription(withNotice(lines, state).join('\n').slice(0, 4000))
         .setFooter({ text: `${activeCount(settings)}/${SECURITY_MODULES.length} protections actives · choisis une protection pour la régler` });
 
+    // Discord limite un menu à 25 choix : deux menus.
+    const moduleMenu = (id, placeholder, modules) => row(new StringSelectMenuBuilder()
+        .setCustomId(id)
+        .setPlaceholder(placeholder)
+        .addOptions(modules.map(m => ({
+            label: m.label,
+            value: m.id,
+            emoji: m.emoji,
+            description: `${levelInfo(levelOf(settings, m)).label} · ${m.help}`.slice(0, 100),
+        }))));
     const components = [
-        row(new StringSelectMenuBuilder()
-            .setCustomId('secur_module')
-            .setPlaceholder('Régler une protection…')
-            .addOptions(SECURITY_MODULES.map(m => ({
-                label: m.label,
-                value: m.id,
-                emoji: m.emoji,
-                description: `${levelInfo(levelOf(settings, m)).label} · ${m.help}`.slice(0, 100),
-            })))),
+        moduleMenu('secur_module', 'Protections principales…', SECURITY_MODULES.filter(m => m.page !== 2)),
+        moduleMenu('secur_module_2', 'Emojis, vocal, fils et autres…', SECURITY_MODULES.filter(m => m.page === 2)),
         row(
             button('secur_preset_standard', PRESETS.standard.label, PRESETS.standard.emoji, ButtonStyle.Success),
             button('secur_preset_fortress', PRESETS.fortress.label, PRESETS.fortress.emoji, ButtonStyle.Danger),
@@ -188,7 +205,7 @@ function renderModule(guild, settings, state) {
         m.help,
         '',
         `**Niveau** · ${levelInfo(level).emoji} ${levelInfo(level).label} — ${levelInfo(level).help}`,
-        `**Sanction** · ${PUNISHMENTS.find(p => p.value === punishment)?.label || punishment}`,
+        m.alertOnly ? null : `**Sanction** · ${PUNISHMENTS.find(p => p.value === punishment)?.label || punishment}`,
         threshold ? `**Seuil (mode ON)** · ${threshold.replace('/', ' actions / ')}` : null,
     ].filter(line => line !== null);
 
@@ -201,6 +218,7 @@ function renderModule(guild, settings, state) {
         row(new StringSelectMenuBuilder()
             .setCustomId('secur_punishment')
             .setPlaceholder('Sanction')
+            .setDisabled(Boolean(m.alertOnly))
             .addOptions(PUNISHMENTS.map(p => ({ ...p, default: p.value === punishment })))),
         row(
             button('secur_threshold_down', 'Seuil −', '➖', ButtonStyle.Secondary, !threshold),
@@ -309,6 +327,30 @@ function withEnabledFlag(settings, updates) {
     return updates;
 }
 
+function presetUpdates(preset) {
+    const updates = {};
+    for (const m of SECURITY_MODULES) {
+        const value = preset.states(m.id);
+        if (m.manual && value !== 'off') continue; // à activer volontairement
+        updates[m.statePath] = value;
+    }
+    return updates;
+}
+
+// Noms acceptés dans les commandes (+antiban on, +module enable antiban…).
+const MODULE_ALIASES = {
+    antideco: 'antivocdeco', antideconnexion: 'antivocdeco', antimembre: 'antideco', antimembres: 'antideco',
+    antiemoji: 'antiemote', antiemojis: 'antiemote', antistickers: 'antisticker', antisound: 'antisoundboard',
+    antiinvitation: 'anticreateinvite', antithreads: 'antithread', antisalon: 'antichannel',
+};
+
+function resolveModule(name) {
+    const key = String(name || '').toLowerCase().replace(/[-_\s]/g, '');
+    if (!key) return null;
+    const find = k => SECURITY_MODULES.find(m => m.id === (MODULE_ALIASES[k] || k));
+    return find(key) || find(`anti${key}`) || null;
+}
+
 function toggleId(list, id) {
     const current = Array.isArray(list) ? list : [];
     return current.includes(id) ? current.filter(x => x !== id) : [...current, id];
@@ -338,7 +380,7 @@ function handleAction(interaction, guild, settings, state, canManageOwners) {
         state.page = 'home';
     } else if (customId.startsWith('secur_page_')) {
         state.page = customId.slice('secur_page_'.length);
-    } else if (customId === 'secur_module') {
+    } else if (customId === 'secur_module' || customId === 'secur_module_2') {
         state.page = 'module';
         state.moduleId = interaction.values[0];
     } else if (customId.startsWith('secur_level_')) {
@@ -359,7 +401,7 @@ function handleAction(interaction, guild, settings, state, canManageOwners) {
         }
     } else if (customId === 'secur_preset_standard' || customId === 'secur_preset_fortress' || customId === 'secur_preset_off_confirm') {
         const preset = PRESETS[customId.replace('secur_preset_', '').replace('_confirm', '')];
-        for (const m of SECURITY_MODULES) updates[m.statePath] = preset.states(m.id);
+        Object.assign(updates, presetUpdates(preset));
         Object.assign(updates, preset.extra?.(guild) || {});
         withEnabledFlag(settings, updates);
         state.notice = preset.notice;
@@ -403,15 +445,24 @@ function handleAction(interaction, guild, settings, state, canManageOwners) {
 
 module.exports = {
     SECURITY_MODULES,
+    PRESETS,
+    PUNISHMENTS,
+    resolveModule,
+    presetUpdates,
+    withEnabledFlag,
+    levelOf,
+    punishmentOf,
+    thresholdOf,
+    logChange,
     // Exposés pour les tests (rendu et logique sans Discord).
     _internals: { payload, handleAction, securityReport },
 
-    async open(client, message) {
+    async open(client, message, moduleId = null) {
         const guild = message.guild;
         const guildId = guild.id;
         // Owners : seul le propriétaire du serveur ou un owner du bot peut les modifier.
         const canManageOwners = message.author.id === guild.ownerId || PermissionsHelper.isBotOwner(client, message.author.id);
-        const state = { page: 'home', moduleId: SECURITY_MODULES[0].id, notice: null, confirm: null };
+        const state = { page: moduleId ? 'module' : 'home', moduleId: moduleId || SECURITY_MODULES[0].id, notice: null, confirm: null };
         let settings = await getGuildSettings(client, guildId);
 
         const panelMessage = await message.channel.send(payload(guild, settings, state, canManageOwners));

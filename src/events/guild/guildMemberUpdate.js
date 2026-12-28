@@ -6,6 +6,8 @@ const { scheduleStatsUpdate } = require('../../commands/logs/statschannels');
 const Leash = require('../../models/Leash');
 const PrisonService = require('../../services/prisonService');
 const Logger = require('../../utils/logger');
+const ServerTools = require('../../services/serverToolsService');
+const { getGuildSettings } = require('../../utils/guildSettings');
 const BoostMessages = require('../../services/boostMessageService');
 
 async function handleLeashNick(client, oldMember, newMember) {
@@ -38,6 +40,9 @@ module.exports = {
         await Promise.all([
             handleLeashNick(client, oldMember, newMember),
             handlePrisonRoleGuard(client, oldMember, newMember),
+            oldMember.nickname !== newMember.nickname
+                ? getGuildSettings(client, guild.id, { create: false }).then(settings => ServerTools.enforceNick(newMember, settings)).catch(() => {})
+                : null,
             BoostMessages.onMemberUpdate(client, oldMember, newMember).catch(error => {
                 Logger.error('[Boost] Message de boost:', error.message);
             }),

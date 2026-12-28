@@ -7,6 +7,8 @@ const Leash = require('../../models/Leash');
 const { scheduleStatsUpdate } = require('../../commands/logs/statschannels');
 const { ChannelType, PermissionFlagsBits } = require('discord.js');
 const { getGuildSettings } = require('../../utils/guildSettings');
+const AntiraidService = require('../../services/antiraidService');
+const VoiceGuard = require('../../services/voiceGuardService');
 const { restorePublicVoice, revokeTemporaryAccess, PrivateVoice, getAccessLevel, canJoinPrivateVoiceByLevel } = require('../../utils/privateVoice');
 const { sendPanel, scheduleRefresh } = require('../../utils/tempvoicePanel');
 
@@ -98,6 +100,8 @@ module.exports = {
         void handlePrivateVoiceLeave(guild, oldState, newState);
 
         const settings = await getGuildSettings(client, guild.id);
+        AntiraidService.onVoiceChange(client, oldState, newState, settings);
+        if (await VoiceGuard.enforce(client, oldState, newState, settings)) return;
 
         // Enforcement runtime des PV : vérifie que la personne a le droit d'entrer
         // (utile si un admin déplace quelqu'un dans un PV via Discord, ce qui bypass Connect).

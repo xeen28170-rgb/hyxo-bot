@@ -1,6 +1,6 @@
 'use strict';
 
-const { AuditLogEvent, EmbedBuilder, PermissionFlagsBits, Routes } = require('discord.js');
+const { AuditLogEvent, EmbedBuilder, MessageType, PermissionFlagsBits, Routes } = require('discord.js');
 const AntiraidLog = require('../models/AntiraidLog');
 const SecurityLog = require('../models/SecurityLog');
 const Guild = require('../models/Guild');
@@ -35,7 +35,23 @@ const ACTION_TO_MODULE = {
     [AuditLogEvent.IntegrationCreate]: { module: 'antitoken',   group: 'token'   },
     [AuditLogEvent.IntegrationDelete]: { module: 'antitoken',   group: 'token'   },
     [AuditLogEvent.BotAdd]:            { module: 'antibot',     group: 'bot'     },
+    [AuditLogEvent.EmojiUpdate]:       { module: 'antiupdate',  group: 'update'  },
+    [AuditLogEvent.StickerUpdate]:     { module: 'antiupdate',  group: 'update'  },
+    [AuditLogEvent.ThreadCreate]:      { module: 'antithread',  group: 'thread'  },
+    [AuditLogEvent.SoundboardSoundCreate]: { module: 'antisoundboard', group: 'sound' },
+    [AuditLogEvent.SoundboardSoundUpdate]: { module: 'antisoundboard', group: 'sound' },
+    [AuditLogEvent.SoundboardSoundDelete]: { module: 'antisoundboard', group: 'sound' },
 };
+
+const EMOJI_ACTIONS = new Set([AuditLogEvent.EmojiCreate, AuditLogEvent.EmojiUpdate, AuditLogEvent.EmojiDelete]);
+const STICKER_ACTIONS = new Set([AuditLogEvent.StickerCreate, AuditLogEvent.StickerUpdate, AuditLogEvent.StickerDelete]);
+
+// Création / modification / suppression : réglable séparément (+antirole delete off).
+const ACTION_KINDS = new Map([
+    ...['ChannelCreate', 'RoleCreate', 'WebhookCreate', 'EmojiCreate', 'StickerCreate', 'SoundboardSoundCreate'].map(k => [AuditLogEvent[k], 'create']),
+    ...['ChannelUpdate', 'RoleUpdate', 'WebhookUpdate', 'EmojiUpdate', 'StickerUpdate', 'SoundboardSoundUpdate'].map(k => [AuditLogEvent[k], 'update']),
+    ...['ChannelDelete', 'RoleDelete', 'WebhookDelete', 'EmojiDelete', 'StickerDelete', 'SoundboardSoundDelete'].map(k => [AuditLogEvent[k], 'delete']),
+]);
 
 const DEFAULT_THRESHOLDS = {
     channel: 3,
@@ -50,6 +66,19 @@ const DEFAULT_THRESHOLDS = {
     bot:     1,
     everyone: 3,
     here: 3,
+    emote: 3,
+    sticker: 3,
+    sound: 3,
+    timeout: 5,
+    downgrade: 5,
+    fast: 10,
+    vocdeco: 4,
+    move: 6,
+    invite: 5,
+    massvoice: 5,
+    thread: 5,
+    massthread: 10,
+    admin: 1,
 };
 
 const DEFAULT_WINDOW_MS = 10_000;
@@ -84,6 +113,19 @@ const THRESHOLD_ALIASES = {
     bot: ['bot', 'antibot'],
     everyone: ['everyone', 'antieveryone'],
     here: ['here', 'antihere'],
+    emote: ['antiemote'],
+    sticker: ['antisticker'],
+    sound: ['antisoundboard'],
+    timeout: ['antitimeout'],
+    downgrade: ['antidowngrade'],
+    fast: ['antifast'],
+    vocdeco: ['antivocdeco'],
+    move: ['antimove'],
+    invite: ['anticreateinvite'],
+    massvoice: ['antimassvoice'],
+    thread: ['antithread'],
+    massthread: ['antimassthread'],
+    admin: ['antiadmin'],
 };
 
 // Permissions dont l'ajout déclenche une annulation immédiate (escalade).
@@ -94,6 +136,17 @@ const LOCK_PERMISSIONS =['SendMessages', 'SendMessagesInThreads', 'AddReactions'
 const massJoinCache = new Map(); // guildId → { joins: [timestamps], alerted: bool }
 const recentVanityBans = new Map(); // guildId:executorId → timestamp (anti double-ban)
 const processedVanityLogs = new Map(); // auditLogId → timestamp (dédup anti-down, séparée d'antiraid)
+
+const threadHistory = new Map(); // guildId:userId → [{ id, at }] fils créés récemment
+// Discord regroupe les déplacements/déconnexions vocales d'un même modérateur dans UNE entrée
+// d'audit dont le compteur augmente (sans nouvel événement) : on compare les compteurs.
+const voiceAuditCounts = new Map(); // auditLogId → { count, createdAt }
+const voiceAuditPending = new Set(); // guildId:type déjà programmé
+const VOICE_MODULES = {
+    [AuditLogEvent.MemberDisconnect]: { moduleKey: 'antivocdeco', group: 'vocdeco' },
+    [AuditLogEvent.MemberMove]: { moduleKey: 'antimove', group: 'move' },
+};
+const isOn = (ar, key) => Boolean(ar?.[key] && ar[key] !== 'off');
 
 const AntiraidService = {
 
@@ -254,84 +307,221 @@ const AntiraidService = {
         if (!auditLog?.id || processedAuditLogs.has(auditLog.id)) return;
         processedAuditLogs.set(auditLog.id, Date.now());
 
-        const mapping = ACTION_TO_MODULE[auditLog.action];
+        const executorId = auditLog.executorId;
+        if (!executorId || executorId === client.user?.id) return;
+        if (auditLog.action === AuditLogEvent.InviteCreate) {
+            return this.handleInviteCreate(client, guild, auditLog, settings);
+        }
+
+        const ar = settings.antiraid;
+        const mapping = this.resolveMapping(auditLog, ar);
         if (!mapping) return;
+        // Changer son propre pseudo n'est pas une attaque.
+        if (auditLog.action === AuditLogEvent.MemberUpdate && auditLog.targetId === executorId) return;
 
         const { module: moduleKey, group } = mapping;
-        const ar = settings.antiraid;
-
-        const moduleState = ar[moduleKey];
-        if (!moduleState || moduleState === 'off') return;
-
-        const executorId = auditLog.executorId;
-        if (!executorId) return;
-        if (executorId === client.user?.id) return;
-
-        const trust = await this.getTrustReason(client, guild, settings, executorId);
-        if (trust) {
-            await this.logDecision(client, guild, settings, {
-                level: 'bypass',
-                moduleKey,
-                group,
-                executorId,
-                action: auditLog.action,
-                reason: trust,
-            });
-            return;
-        }
+        const kind = ACTION_KINDS.get(auditLog.action);
+        const moduleOn = isOn(ar, moduleKey) && !(kind && ar.actions?.[moduleKey]?.[kind] === false);
+        const adminOn = isOn(ar, 'antiadmin');
+        const fastOn = isOn(ar, 'antifast');
+        if (!moduleOn && !adminOn && !fastOn) return;
 
         // Une seule escalade (Admin donné à un rôle/membre) suffit à compromettre le
         // serveur : annulation + sanction immédiates, sans attendre le seuil.
-        if (await this.handlePrivilegeEscalation(client, guild, auditLog, settings, moduleKey, group, executorId)) return;
+        if (adminOn && !(await this.getTrustReason(client, guild, settings, executorId, undefined, 'antiadmin'))
+            && await this.handlePrivilegeEscalation(client, guild, auditLog, settings, 'antiadmin', 'admin', executorId)) return;
 
-        const cfg = this.resolveThresholdConfig(ar, group);
-        const window = cfg.windowMs;
-        const threshold = cfg.threshold;
-        const now = Date.now();
+        if (moduleOn) {
+            const trust = await this.getTrustReason(client, guild, settings, executorId, undefined, moduleKey);
+            if (trust) {
+                await this.logDecision(client, guild, settings, {
+                    level: 'bypass', moduleKey, group, executorId, action: auditLog.action, reason: trust,
+                });
+            } else {
+                if (!adminOn && await this.handlePrivilegeEscalation(client, guild, auditLog, settings, moduleKey, group, executorId)) return;
 
-        if (moduleKey === 'antitoken' && moduleState === 'lock') {
-            Logger.warn(`[ANTIRAID][LOCK] ${guild.name}: integration/token action bloquee (${executorId})`);
-            await this.lockdownGuild(client, guild, settings, '[ANTIRAID] antitoken lock detecte');
-            await this.punish(client, guild, executorId, settings, moduleKey, group, 1);
-            return;
+                if (moduleKey === 'antitoken' && ar.antitoken === 'lock') {
+                    Logger.warn(`[ANTIRAID][LOCK] ${guild.name}: integration/token action bloquee (${executorId})`);
+                    await this.lockdownGuild(client, guild, settings, '[ANTIRAID] antitoken lock detecte');
+                    await this.punish(client, guild, executorId, settings, moduleKey, group, 1);
+                    return;
+                }
+
+                if (moduleKey === 'antithread') this.rememberThread(guild, executorId, auditLog.targetId, ar);
+                if (await this.registerHits(client, guild, settings, { moduleKey, group, executorId, action: auditLog.action })) {
+                    if (moduleKey === 'antithread') await this.deleteRecentThreads(guild, executorId);
+                    return;
+                }
+            }
         }
 
-        if (moduleState === 'max') {
-            Logger.warn(`[ANTIRAID][MAX] ${guild.name}: ${executorId} → ${group}`);
-            await this.logDecision(client, guild, settings, {
-                level: 'detect',
-                moduleKey,
-                group,
-                executorId,
-                action: auditLog.action,
-                reason: 'mode max',
-                punishment: ar.punishments?.[moduleKey] || ar.punishment || 'derank',
-            });
-            await this.punish(client, guild, executorId, settings, moduleKey, group, 1);
-            return;
+        // Anti-Rapide : toutes les actions d'administration confondues, même si la protection
+        // précise est coupée ou réglée haut.
+        if (fastOn && !(await this.getTrustReason(client, guild, settings, executorId, undefined, 'antifast'))) {
+            await this.registerHits(client, guild, settings, { moduleKey: 'antifast', group: 'fast', executorId, action: auditLog.action });
         }
+    },
 
-        const cacheKey = `${guild.id}:${executorId}:${group}`;
-        const tracker = client.antiRaidCache.get(cacheKey) || { times: [], windowMs: window };
+    /** Protection concernée par une entrée d'audit. Les protections précises passent avant les générales. */
+    resolveMapping(auditLog, ar) {
+        const { action } = auditLog;
+        const change = key => (auditLog.changes || []).find(c => c?.key === key);
+        if (action === AuditLogEvent.MemberUpdate && isOn(ar, 'antitimeout') && change('communication_disabled_until')?.new) {
+            return { module: 'antitimeout', group: 'timeout' };
+        }
+        if (action === AuditLogEvent.MemberRoleUpdate && isOn(ar, 'antidowngrade') && change('$remove') && !change('$add')) {
+            return { module: 'antidowngrade', group: 'downgrade' };
+        }
+        if (EMOJI_ACTIONS.has(action) && isOn(ar, 'antiemote')) return { module: 'antiemote', group: 'emote' };
+        if (STICKER_ACTIONS.has(action) && isOn(ar, 'antisticker')) return { module: 'antisticker', group: 'sticker' };
+        return ACTION_TO_MODULE[action] || null;
+    },
 
-        tracker.times = tracker.times.filter(t => now - t < window);
-        tracker.times.push(now);
-        client.antiRaidCache.set(cacheKey, tracker);
+    /**
+     * Compte `hits` actions pour un exécuteur déjà vérifié (non whitelisté) et sanctionne au seuil.
+     * @returns {Promise<boolean>} true si la sanction a été déclenchée
+     */
+    async registerHits(client, guild, settings, { moduleKey, group, executorId, hits = 1, action }) {
+        const ar = settings.antiraid;
+        if (!isOn(ar, moduleKey) || hits < 1) return false;
+        const max = ar[moduleKey] === 'max';
+        const { threshold, windowMs } = this.resolveThresholdConfig(ar, group);
+        let count = hits;
 
-        if (tracker.times.length >= threshold) {
+        if (!max) {
+            const now = Date.now();
+            const cacheKey = `${guild.id}:${executorId}:${group}`;
+            const tracker = client.antiRaidCache.get(cacheKey) || { times: [] };
+            tracker.windowMs = windowMs;
+            tracker.times = tracker.times.filter(t => now - t < windowMs);
+            for (let i = 0; i < Math.min(hits, 200); i++) tracker.times.push(now);
+            client.antiRaidCache.set(cacheKey, tracker);
+            count = tracker.times.length;
+            if (count < threshold) return false;
             client.antiRaidCache.delete(cacheKey);
-            Logger.warn(`[ANTIRAID] ${guild.name}: ${executorId} → ${group} (${tracker.times.length}x en ${window}ms)`);
-            await this.logDecision(client, guild, settings, {
-                level: 'detect',
-                moduleKey,
-                group,
-                executorId,
-                action: auditLog.action,
-                reason: `${tracker.times.length}/${threshold} en ${window}ms`,
-                punishment: ar.punishments?.[moduleKey] || ar.punishment || 'derank',
-            });
-            await this.punish(client, guild, executorId, settings, moduleKey, group, tracker.times.length);
         }
+
+        Logger.warn(`[ANTIRAID]${max ? '[MAX]' : ''} ${guild.name}: ${executorId} → ${group} (${count}x)`);
+        await this.logDecision(client, guild, settings, {
+            level: 'detect', moduleKey, group, executorId, action,
+            reason: max ? 'mode max' : `${count}/${threshold} en ${windowMs}ms`,
+            punishment: ar.punishments?.[moduleKey] || ar.punishment || 'derank',
+        });
+        await this.punish(client, guild, executorId, settings, moduleKey, group, count);
+        return true;
+    },
+
+    /** Invitations : Anti-Création d'invite (supprimée aussitôt) et Anti-Masse Vocal (vers un vocal). */
+    async handleInviteCreate(client, guild, auditLog, settings) {
+        const ar = settings.antiraid;
+        const change = key => (auditLog.changes || []).find(c => c?.key === key)?.new;
+        const { executorId } = auditLog;
+        const targets = [];
+        if (isOn(ar, 'anticreateinvite')) targets.push({ moduleKey: 'anticreateinvite', group: 'invite' });
+        if (isOn(ar, 'antimassvoice') && guild.channels.cache.get(change('channel_id'))?.isVoiceBased?.()) {
+            targets.push({ moduleKey: 'antimassvoice', group: 'massvoice' });
+        }
+        for (const target of targets) {
+            if (await this.getTrustReason(client, guild, settings, executorId, undefined, target.moduleKey)) continue;
+            const code = change('code');
+            if (target.moduleKey === 'anticreateinvite' && code) {
+                await guild.invites.delete(code, '[ANTIRAID] Création d\'invitation non autorisée').catch(err => {
+                    Logger.warn(`[ANTIRAID] Suppression de l'invitation impossible: ${err.message}`);
+                });
+            }
+            if (await this.registerHits(client, guild, settings, { ...target, executorId, action: auditLog.action })) return;
+        }
+    },
+
+    rememberThread(guild, executorId, threadId, ar) {
+        const key = `${guild.id}:${executorId}`;
+        const { windowMs } = this.resolveThresholdConfig(ar, 'thread');
+        const now = Date.now();
+        const recent = (threadHistory.get(key) || []).filter(t => now - t.at < windowMs);
+        if (threadId) recent.push({ id: threadId, at: now });
+        threadHistory.set(key, recent);
+    },
+
+    async deleteRecentThreads(guild, executorId) {
+        const key = `${guild.id}:${executorId}`;
+        const threads = threadHistory.get(key) || [];
+        threadHistory.delete(key);
+        await mapLimit(threads, async ({ id }) => {
+            const thread = guild.channels.cache.get(id) || await guild.channels.fetch(id);
+            await thread?.delete('[ANTIRAID] Création massive de fils');
+        }, 3);
+    },
+
+    /** Ajouts massifs de membres dans un fil (message système ou mentions). Renvoie true si bloqué. */
+    async handleThreadMessage(client, message, settings) {
+        if (!isOn(settings?.antiraid, 'antimassthread') || !message.channel?.isThread?.()) return false;
+        const hits = message.type === MessageType.RecipientAdd ? 1
+            : (message.mentions?.users?.filter(user => user.id !== message.author.id && !user.bot).size || 0);
+        if (!hits) return false;
+        const executorId = message.author.id;
+        if (await this.getTrustReason(client, message.guild, settings, executorId, message.member, 'antimassthread')) return false;
+        const blocked = await this.registerHits(client, message.guild, settings, {
+            moduleKey: 'antimassthread', group: 'massthread', executorId, hits, action: 'threadMembers',
+        });
+        if (blocked) await message.delete().catch(() => {});
+        return blocked;
+    },
+
+    /** Un membre a quitté un vocal ou en a changé : vérifie peu après si un modérateur en est l'auteur. */
+    onVoiceChange(client, oldState, newState, settings) {
+        if (!settings?.antiraid?.enabled || !oldState.channelId || oldState.channelId === newState.channelId) return;
+        const type = newState.channelId ? AuditLogEvent.MemberMove : AuditLogEvent.MemberDisconnect;
+        if (!isOn(settings.antiraid, VOICE_MODULES[type].moduleKey)) return;
+        const guild = oldState.guild;
+        const key = `${guild.id}:${type}`;
+        if (voiceAuditPending.has(key)) return;
+        voiceAuditPending.add(key);
+        setTimeout(() => {
+            voiceAuditPending.delete(key);
+            this.checkVoiceAudit(client, guild, settings, type).catch(error => {
+                Logger.error('[ANTIRAID] Vérification vocale:', { message: error.message });
+            });
+        }, 1200).unref?.();
+    },
+
+    async readVoiceAudit(guild, type) {
+        const logs = await guild.fetchAuditLogs({ type, limit: 5 }).catch(() => null);
+        const now = Date.now();
+        const deltas = [];
+        for (const entry of logs?.entries?.values() || []) {
+            const count = Number(entry.extra?.count) || 1;
+            const known = voiceAuditCounts.get(entry.id);
+            voiceAuditCounts.set(entry.id, { count, createdAt: entry.createdTimestamp });
+            // Entrée ancienne jamais vue (bot redémarré) : simple point de départ, on ne compte pas.
+            const delta = known ? count - known.count : now - entry.createdTimestamp < 15_000 ? count : 0;
+            if (delta > 0) deltas.push({ executorId: entry.executorId, hits: delta });
+        }
+        return deltas;
+    },
+
+    async checkVoiceAudit(client, guild, settings, type) {
+        const { moduleKey, group } = VOICE_MODULES[type];
+        for (const { executorId, hits } of await this.readVoiceAudit(guild, type)) {
+            if (await this.getTrustReason(client, guild, settings, executorId, undefined, moduleKey)) continue;
+            await this.registerHits(client, guild, settings, { moduleKey, group, executorId, hits, action: type });
+        }
+    },
+
+    /** Mémorise les compteurs vocaux actuels, pour ne pas manquer une attaque juste après un démarrage. */
+    async primeVoiceAudit(guild, settings) {
+        if (!settings?.antiraid?.enabled) return;
+        for (const [type, { moduleKey }] of Object.entries(VOICE_MODULES)) {
+            if (isOn(settings.antiraid, moduleKey)) await this.readVoiceAudit(guild, Number(type));
+        }
+    },
+
+    /** Transfert de propriété : Discord ne permet pas de l'annuler, on prévient immédiatement. */
+    async handleOwnerTransfer(client, oldOwnerId, guild, settings) {
+        if (!isOn(settings?.antiraid, 'antitransfer')) return;
+        await this.notifyRaid(client, guild, settings, null, 'transfer', 1, 'alert', {
+            detail: `Ancien propriétaire : <@${oldOwnerId}> · nouveau : <@${guild.ownerId}>. Discord ne permet pas à un bot d'annuler un transfert.`,
+            pingRole: settings.antiraid.raidPingRole,
+        });
     },
 
     /**
@@ -413,7 +603,7 @@ const AntiraidService = {
 
         const guild = message.guild;
         const executorId = message.author.id;
-        const trust = await this.getTrustReason(client, guild, settings, executorId, message.member);
+        const trust = await this.getTrustReason(client, guild, settings, executorId, message.member, hasEveryone ? 'antieveryone' : 'antihere');
         if (trust) {
             await this.logDecision(client, guild, settings, {
                 level: 'bypass',
@@ -457,7 +647,8 @@ const AntiraidService = {
 
     async handleMemberJoin(client, member, settings) {
         const ar = settings.antiraid;
-        if (!ar?.enabled) return;
+        // La limite d'ancienneté fonctionne seule, même sans autre protection active.
+        if (!ar?.enabled && !ar?.creationLimit) return;
 
         const guild = member.guild;
         const now = Date.now();
@@ -482,6 +673,8 @@ const AntiraidService = {
             }
         }
 
+        if (!ar.enabled) return;
+
         if (member.user.bot && ar.antibot && ar.antibot !== 'off') {
             setTimeout(async () => {
                 try {
@@ -489,7 +682,7 @@ const AntiraidService = {
                     const entry = logs?.entries.find(e =>
                         e.targetId === member.id && Date.now() - e.createdTimestamp < 10_000
                     );
-                    const trust = entry ? await this.getTrustReason(client, guild, settings, entry.executorId) : null;
+                    const trust = entry ? await this.getTrustReason(client, guild, settings, entry.executorId, undefined, 'antibot') : null;
                     if (trust) {
                         await this.logDecision(client, guild, settings, {
                             level: 'bypass',
@@ -736,6 +929,11 @@ const AntiraidService = {
             token: 'Intégration suspecte bloquée', everyone: 'Mention @everyone bloquée', here: 'Mention @here bloquée',
             bot: 'Bot non autorisé bloqué', mass_join: 'Raid stoppé', account_too_new: 'Compte trop récent bloqué',
             lockdown: 'Serveur verrouillé', vanity: 'Lien du serveur protégé',
+            admin: 'Prise du grade admin bloquée', emote: 'Attaque sur les emojis stoppée', sticker: 'Attaque sur les stickers stoppée',
+            sound: 'Attaque sur la soundboard stoppée', timeout: 'Timeouts en masse stoppés', downgrade: 'Rétrogradations en masse stoppées',
+            fast: 'Actions trop rapides stoppées', vocdeco: 'Déconnexions vocales en masse stoppées', move: 'Déplacements vocaux en masse stoppés',
+            invite: 'Création d\'invitations bloquée', massvoice: 'Invitations vocales en masse stoppées', thread: 'Création massive de fils stoppée',
+            massthread: 'Ajouts massifs dans un fil stoppés', transfer: 'Propriété du serveur transférée',
         };
         const punishments = { derank: 'rôles retirés', ban: 'banni', kick: 'expulsé', none: 'aucune', aucune: 'aucune' };
         const time = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
@@ -758,13 +956,15 @@ const AntiraidService = {
         }
     },
 
-    async getTrustReason(client, guild, settings, executorId, member) {
+    async getTrustReason(client, guild, settings, executorId, member, moduleKey) {
         if (!executorId) return 'executor inconnu';
         if (executorId === client.user?.id) return 'bot lui-même';
         if (executorId === guild.ownerId) return 'crown owner';
         if (client.botOwners?.has(executorId) || client.owners?.has(executorId)) return 'owner bot';
         if (settings?.owners?.includes(executorId)) return 'owner bot serveur';
 
+        // +bypass set <protection> owner : la whitelist ne suffit plus pour cette protection.
+        if (moduleKey && settings?.antiraid?.bypass?.[moduleKey] === 'owner') return null;
         const wl = settings?.antiraid?.whitelist || [];
         if (wl.length === 0) return null;
         if (!member && typeof guild.members?.fetch === 'function') {
@@ -886,6 +1086,12 @@ const AntiraidService = {
         }
         for (const [auditId, timestamp] of processedAuditLogs) {
             if (now - timestamp > 60_000) processedAuditLogs.delete(auditId);
+        }
+        for (const [auditId, { createdAt }] of voiceAuditCounts) {
+            if (now - createdAt > 24 * 3_600_000) voiceAuditCounts.delete(auditId);
+        }
+        for (const [key, threads] of threadHistory) {
+            if (!threads.some(t => now - t.at < 3_600_000)) threadHistory.delete(key);
         }
         for (const [guildId, entry] of massJoinCache) {
             entry.joins = entry.joins.filter(t => now - t < 300_000);

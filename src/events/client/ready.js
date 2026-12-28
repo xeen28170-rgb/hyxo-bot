@@ -21,6 +21,7 @@ const PrisonService = require('../../services/prisonService');
 const SupportRoleService = require('../../services/supportRoleService');
 const ConfigCloud = require('../../services/configCloudService');
 const QuizService = require('../../services/quizService');
+const ServerTools = require('../../services/serverToolsService');
 
 module.exports = {
     name: 'clientReady',
@@ -75,6 +76,7 @@ module.exports = {
 
         readyTimers.crons.push(cron.schedule('* * * * *', async () => {
             try { await SanctionService.processExpired(client); } catch (err) { Logger.error('Cron sanctions:', err); }
+            try { await ServerTools.processPrison(client); } catch (err) { Logger.error('Cron prison:', err); }
             try { await TempRoleService.processExpired(client); } catch (err) { Logger.error('Cron roles temporaires:', err); }
             try { await ReminderService.processReminders(client); } catch (err) { Logger.error('Cron reminders:', err); }
             try { await GiveawayService.processEnded(client); } catch (err) { Logger.error('Cron giveaways:', err); }
@@ -102,6 +104,7 @@ module.exports = {
 
         for (const guild of client.guilds.cache.values()) {
             const settings = await getGuildSettings(client, guild.id, { create: false });
+            await AntiraidService.primeVoiceAudit(guild, settings).catch(() => {});
             for (const id of settings?.prison?.prisoners || []) {
                 try {
                     const member = await guild.members.fetch(id);

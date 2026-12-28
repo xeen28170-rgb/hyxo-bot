@@ -6,6 +6,7 @@ const { EmbedBuilder } = require('discord.js');
 
 module.exports = {
     name: 'warns',
+    aliases: ['warnlist'],
     category: 'moderation',
     description: 'Voir les avertissements d\'un membre.',
     usage: '-warns [utilisateur]',
@@ -22,7 +23,7 @@ module.exports = {
             guildId: message.guild.id,
             userId: member.id,
             type: 'warn',
-        })).sort((a, b) => b.createdAt - a.createdAt).slice(0, 10);
+        })).filter(s => !s.deleted).sort((a, b) => b.createdAt - a.createdAt).slice(0, 10);
 
         if (!warns.length) {
             return message.channel.send({ embeds: [EmbedHelper.success(message.t('moderation.warn.no_warns'))] });

@@ -4,12 +4,15 @@ const { getEmoji } = require('../../config/emojis');
 
 const EmbedHelper = require('../../utils/embedBuilder');
 const { getGuildSettings } = require('../../utils/guildSettings');
+const Helpers = require('../../utils/helpers');
+const { ok, fail, setConfig } = require('../../utils/commandKit');
 
 module.exports = {
     name: 'suggestion',
+    aliases: ['suggest'],
     category: 'utility',
     description: 'Poste une suggestion sur le serveur',
-    usage: '<message>',
+    usage: '<message> | on [salon] | off',
     async run(client, message, args) {
         const sub = args[0]?.toLowerCase();
 
@@ -18,15 +21,23 @@ module.exports = {
         }
 
         if (sub === 'settings' || sub === 'config') {
-            const prefix = message.guildSettings?.prefix || client.prefix;
-            return message.channel.send({ embeds: [EmbedHelper.info('⚙️ Configuration Suggestions', `Utilisez \`${prefix}suggestion settings\` pour configurer le salon et les options.`, { color: 0xFF0000 })] });
+            return message.channel.send({ embeds: [EmbedHelper.info('Suggestions', '`+suggestion on #salon` pour les activer, `+suggestion off` pour les couper.')] });
+        }
+
+        // « +suggestion on #salon » configure ; un membre peut quand même écrire une phrase qui commence par « on ».
+        if ((sub === 'off' && args.length === 1) || (sub === 'on' && args.length <= 2)) {
+            if (!message.member.permissions.has('ManageGuild')) return fail(message, 'Il faut la permission Gérer le serveur.');
+            const target = sub === 'off' ? null : args[1] ? Helpers.resolveChannel(message.guild, args[1]) : message.channel;
+            if (sub === 'on' && !target?.isTextBased?.()) return fail(message, 'Salon introuvable.');
+            await setConfig(client, message.guild.id, { 'config.suggestionChannel': target?.id || null });
+            return ok(message, target ? `Les suggestions iront dans <#${target.id}>.` : 'Suggestions désactivées.');
         }
 
         const settings = message.guildSettings || await getGuildSettings(client, message.guild.id, { create: false });
         const channelId = settings?.config?.suggestionChannel;
         
         const prefix = message.guildSettings?.prefix || client.prefix;
-        if (!channelId) return message.channel.send({ embeds: [EmbedHelper.error(`Le salon de suggestions n'est pas configuré. Utilisez \`${prefix}suggestion settings\`.`)] });
+        if (!channelId) return message.channel.send({ embeds: [EmbedHelper.error(`Le salon de suggestions n'est pas configuré. Un admin doit faire \`${prefix}suggestion on #salon\`.`)] });
         
         const channel = message.guild.channels.cache.get(channelId);
         if (!channel) return message.channel.send({ embeds: [EmbedHelper.error('Salon de suggestions introuvable.')] });

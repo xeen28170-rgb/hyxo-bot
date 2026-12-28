@@ -5,6 +5,7 @@ const SanctionCard = require('../../services/sanctionCard');
 const Sanction = require('../../models/Sanction');
 const EmbedHelper = require('../../utils/embedBuilder');
 const Helpers = require('../../utils/helpers');
+const LogDispatcher = require('../../utils/logDispatcher');
 const Logger = require('../../utils/logger');
 
 module.exports = {
@@ -56,9 +57,31 @@ module.exports = {
             await SanctionCard.send(message.channel, embed, {
                 type: 'warn', user: member.user, moderator: message.author, reason, caseId: sanction.caseId, warnCount,
             });
+            await applyAutowarn(client, message, member, warnCount);
         } catch (err) {
             Logger.error('Erreur lors de l\'avertissement:', err);
             message.channel.send({ embeds: [EmbedHelper.error(`Une erreur est survenue : ${err.message}`)] });
         }
     },
 };
+
+/** Sanction automatique au nombre d'avertissements exact (+autowarn). */
+async function applyAutowarn(client, message, member, count) {
+    const rule = (message.guildSettings?.moderation?.autowarn || []).find(r => r.count === count);
+    if (!rule) return;
+    const reason = `${count} avertissements (automatique)`;
+    const possible = { timeout: member.moderatable, kick: member.kickable, ban: member.bannable }[rule.action];
+    if (!possible) {
+        await message.channel.send({ embeds: [EmbedHelper.warning(`Sanction automatique **${rule.action}** impossible : mon rôle est trop bas ou une permission manque.`)] });
+        return;
+    }
+    if (rule.action !== 'timeout') LogDispatcher.markModerationAction(message.guild.id, rule.action, member.id);
+    if (rule.action === 'timeout') await member.timeout(rule.duration, reason);
+    else if (rule.action === 'kick') await member.kick(reason);
+    else await member.ban({ reason });
+    const sanction = await ModerationService.createSanction({
+        guildId: message.guild.id, userId: member.id, moderatorId: client.user.id, type: rule.action, reason, duration: rule.duration || null,
+    });
+    await ModerationService.sendModLog(client, message.guild, sanction, member.user, client.user, message.guildSettings);
+    await message.channel.send({ embeds: [EmbedHelper.warning(`**${member.user.username}** a atteint **${count}** avertissements : **${rule.action}** appliqué.`)] });
+}

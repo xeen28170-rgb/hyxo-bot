@@ -5,6 +5,7 @@ const { getGuildSettings } = require('../../utils/guildSettings');
 
 module.exports = {
     name: 'settings',
+    aliases: ['serversettings'],
     category: 'config',
     description: 'Affiche les paramètres du bot sur le serveur',
     async run(client, message) {

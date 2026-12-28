@@ -6,6 +6,7 @@ const { getGuildSettings } = require('../../utils/guildSettings');
 
 module.exports = {
     name: 'badwords',
+    aliases: ['antibadword', 'badword', 'antiinsulte'],
     category: 'automod',
     description: 'Gère la protection contre les mots interdits',
     usage: '<on/off> | <add/del> <mot> | list | clear',
@@ -30,7 +31,7 @@ module.exports = {
             return message.channel.send({ embeds: [EmbedHelper.success(`Le mot **${mot}** a été ajouté à la liste des mots interdits.`)] });
         }
 
-        if (sub === 'del') {
+        if (sub === 'del' || sub === 'remove') {
             const mot = args.slice(1).join(' ').toLowerCase().trim();
             if (!mot) return message.channel.send({ embeds: [EmbedHelper.error('Veuillez fournir un mot à retirer.')] });
             await Guild.updateOne({ guildId: message.guild.id }, { $pull: { 'automod.badwords.words': mot } });

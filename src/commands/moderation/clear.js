@@ -20,6 +20,7 @@ async function removeMessages(channel, list) {
 
 module.exports = {
     name: 'clear',
+    aliases: ['clearall'],
     category: 'moderation',
     description: 'Supprimer tous les messages du salon, ou tous ceux d\'une personne (mention ou ID).',
     usage: '-clear [@membre/ID] [nombre]',

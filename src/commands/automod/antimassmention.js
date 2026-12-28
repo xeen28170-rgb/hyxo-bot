@@ -6,6 +6,7 @@ const { getGuildSettings } = require('../../utils/guildSettings');
 
 module.exports = {
     name: 'antimassmention',
+    aliases: ['antimassping'],
     category: 'automod',
     description: 'Active/désactive la protection contre le spam mention et définit le seuil',
     usage: '<on/off> | <nombre>',

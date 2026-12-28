@@ -5,7 +5,7 @@ const EmbedHelper = require('./embedBuilder');
 const { disabledRows } = require('./menuLifetime');
 const pending = new Set();
 const controls = new Map();
-const MASS = new Set(['massiverole', 'unmassiverole', 'unbanall', 'unmuteall', 'unprisonall', 'unlaisseall', 'lockall', 'unlockall', 'hideall', 'unhideall', 'global-lock', 'bringall', 'voicemove', 'clearowners', 'clearcustoms', 'unblall', 'renew', 'cleanup', 'clear']);
+const MASS = new Set(['massiverole', 'unmassiverole', 'unbanall', 'unmuteall', 'unprisonall', 'unlaisseall', 'lockall', 'unlockall', 'hideall', 'unhideall', 'global-lock', 'bringall', 'voicemove', 'clearowners', 'clearcustoms', 'unblall', 'renew', 'cleanup', 'clear', 'raidcleaner', 'derankall', 'gunban']);
 
 function needsConfirmation(command, args) {
     if (MASS.has(command.name)) return true;

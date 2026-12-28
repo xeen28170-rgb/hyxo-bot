@@ -86,6 +86,7 @@ function findLinkViolation(message, whitelist, mode) {
 }
 
 const LINK_WARNINGS = {
+    caps: 'merci de ne pas écrire en majuscules',
     link: 'les liens ne sont pas autorisés ici',
     invite: 'les invitations vers d\'autres serveurs ne sont pas autorisées ici',
     gift: 'les liens cadeaux (Nitro) ne sont pas autorisés ici',
@@ -112,8 +113,17 @@ const REASON_TO_MODULE = {
     everyone: 'antieveryone',
     here: 'antihere',
     badword: 'badwords',
+    caps: 'anticaps',
     selfie: 'selfieChannels',
 };
+
+/** Part de majuscules (0-100) parmi les lettres ; 0 pour un message trop court. */
+function capsPercent(content) {
+    const letters = String(content || '').replace(/<a?:\w+:\d+>|<[@#][!&]?\d+>|https?:\/\/\S+/g, '').match(/\p{L}/gu) || [];
+    if (letters.length < 10) return 0;
+    const upper = letters.filter(l => l !== l.toLowerCase()).length;
+    return Math.round((upper / letters.length) * 100);
+}
 
 function isChannelIgnored(channelId, ...lists) {
     return lists.some(list => Array.isArray(list) && list.includes(channelId));
@@ -323,6 +333,10 @@ const AutomodService = {
             }
 
             if (hasBadWord) return { reason: 'badword', moduleKey: 'badwords', count: 1 };
+        }
+
+        if (automod.anticaps?.enabled && capsPercent(content) >= (automod.anticaps.percent || 70)) {
+            return { reason: 'caps', moduleKey: 'anticaps', count: 1 };
         }
 
         if (automod.selfieChannels?.includes(message.channelId)) {

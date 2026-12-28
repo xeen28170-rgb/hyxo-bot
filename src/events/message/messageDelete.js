@@ -6,6 +6,8 @@ const AutomodService = require('../../services/automodService');
 const MessageAutomation = require('../../services/messageAutomationService');
 const { getGuildSettings } = require('../../utils/guildSettings');
 
+const { remember } = require('../../utils/snipes');
+
 const SNIPE_HISTORY = 10;
 
 module.exports = {
@@ -34,6 +36,9 @@ module.exports = {
             image: message.attachments.first()?.proxyURL
         });
         client.cache.set(snipeKey, history.slice(0, SNIPE_HISTORY));
+
+        const pinged = message.mentions.users.some(u => !u.bot && u.id !== message.author.id) || message.mentions.roles.size || message.mentions.everyone;
+        if (pinged) remember(client, 'snipeghost', message.channel.id, { content: message.content, author: message.author });
 
         const embed = EmbedHelper.info('🗑️ Message supprimé', [
             `**Auteur:** ${message.author} (\`${message.author.id}\`)`,

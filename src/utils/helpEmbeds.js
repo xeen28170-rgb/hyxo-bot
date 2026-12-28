@@ -5,6 +5,7 @@ const { EmbedBuilder, StringSelectMenuBuilder, ActionRowBuilder, ButtonBuilder, 
 const HELP_CATEGORIES = {
     security: { label: 'Protection', emoji: '🛡️', description: 'Antiraid, automod, honeypot, whitelist et backups.', color: 0x8C78FA },
     moderation: { label: 'Modération', emoji: '🔨', description: 'Sanctions, rôles, salons et actions de modération.', color: 0xF2475E },
+    vocal: { label: 'Vocal', emoji: '🔊', description: 'Modération vocale : mute, déplacements, accès aux salons.', color: 0x57A8F2 },
     server: { label: 'Serveur', emoji: '⚙️', description: 'Configuration, logs, statistiques, tickets et vocaux temporaires.', color: 0xF4B63F },
     community: { label: 'Communauté', emoji: '🎉', description: 'Giveaways, suggestions et commandes personnalisées.', color: 0xEE62AE },
     utility: { label: 'Infos & outils', emoji: '🔎', description: 'Profils, infos du serveur et outils rapides.', color: 0x2EC4D6 },
@@ -48,10 +49,7 @@ const HELP_CATEGORY_BY_COMMAND = buildHelpCategoryMap({
         'addrole',
         'ban',
         'banlist',
-        'bringall',
-        'cleanup',
         'clear',
-        'cmute',
         'delrole',
         'derank',
         'global-lock',
@@ -75,7 +73,6 @@ const HELP_CATEGORY_BY_COMMAND = buildHelpCategoryMap({
         'timeout',
         'unban',
         'unbanall',
-        'uncmute',
         'unhide',
         'unhideall',
         'unlaisse',
@@ -87,11 +84,10 @@ const HELP_CATEGORY_BY_COMMAND = buildHelpCategoryMap({
         'unprison',
         'unprisonall',
         'untemprole',
-        'voicekick',
-        'voicemove',
         'warn',
         'warns',
     ],
+    vocal: ['cmute', 'uncmute', 'tempcmute', 'cleanup', 'bringall', 'voicekick', 'voicemove', 'pv', 'acces'],
     logs: [
         'statsconfig',
         'modsettings',
@@ -215,6 +211,7 @@ function legacyCategory(command) {
 
     const category = command.category;
     const name = command.name;
+    if (category === 'vocal') return 'vocal';
 
     if (category === 'owners') return 'ownerbot';
     if (HELP_CATEGORY_BY_COMMAND.has(name)) return HELP_CATEGORY_BY_COMMAND.get(name);

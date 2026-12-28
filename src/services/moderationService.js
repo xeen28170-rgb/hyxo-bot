@@ -86,7 +86,7 @@ const ModerationService = {
      */
     async getHistory(guildId, userId) {
         const all = await Sanction.find({ guildId, userId });
-        return all.sort((a, b) => b.createdAt - a.createdAt).slice(0, 20);
+        return all.filter(s => !s.deleted).sort((a, b) => b.createdAt - a.createdAt).slice(0, 20);
     },
 
     /**

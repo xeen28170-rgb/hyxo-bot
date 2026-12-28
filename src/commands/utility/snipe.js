@@ -1,18 +1,21 @@
 'use strict';
 
 const EmbedHelper = require('../../utils/embedBuilder');
+const { snipeTarget } = require('../../utils/snipes');
 
 module.exports = {
     name: 'snipe',
     category: 'utility',
     description: 'Affiche un message supprimé du salon (1 = le plus récent, jusqu\'à 10)',
-    usage: '-snipe [numéro]',
+    usage: '-snipe [salon] [numéro]',
     async run(client, message, args) {
-        const stored = client.cache.get(`snipe_${message.channel.id}`);
+        const target = await snipeTarget(message, args);
+        if (!target) return;
+        const stored = client.cache.get(`snipe_${target.channel.id}`);
         const history = Array.isArray(stored) ? stored : stored ? [stored] : [];
         if (!history.length) return message.channel.send({ embeds: [EmbedHelper.error('Aucun message à snifer ici !')] });
 
-        const index = args[0] ? parseInt(args[0], 10) : 1;
+        const { index } = target;
         if (!Number.isInteger(index) || index < 1) {
             return message.channel.send({ embeds: [EmbedHelper.error('Usage : `-snipe [numéro]` — ex. `-snipe 2` pour l\'avant-dernier message supprimé.')] });
         }

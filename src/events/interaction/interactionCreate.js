@@ -4,6 +4,7 @@ const Logger = require('../../utils/logger');
 const EmbedHelper = require('../../utils/embedBuilder');
 const TicketService = require('../../services/ticketService');
 const GiveawayService = require('../../services/giveawayService');
+const FormService = require('../../services/formService');
 const PermissionsHelper = require('../../utils/permissions');
 const Guild = require('../../models/Guild');
 const { PermissionFlagsBits } = require('discord.js');
@@ -83,6 +84,8 @@ async function handleButton(client, interaction) {
         await TempVoicePanel.handleButton(client, interaction);
         return;
     }
+
+    if (FormService.isOpenButton(customId)) return FormService.open(interaction);
 
     if (customId === 'ticket_create') {
         await TicketService.createTicket(client, interaction);
@@ -404,6 +407,7 @@ async function handleModal(client, interaction) {
         await TempVoicePanel.handleModal(client, interaction);
         return;
     }
+    if (customId.startsWith('form_modal:')) return FormService.submit(interaction);
     if (customId === 'ticket_modal') {
         await TicketService.handleTicketModal(client, interaction);
         return;
