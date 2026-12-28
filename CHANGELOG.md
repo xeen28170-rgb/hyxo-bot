@@ -1,5 +1,9 @@
 # Changelog
 
+## GIF de bienvenue
+
+- `+welcomegif <lien ou GIF joint> | on | off | test`, et un bouton dans `+join-settings`.
+
 ## Salons, rôles, embeds, jeux, tickets, giveaways, logs, invitations et gestion du bot
 
 - 173 nouvelles commandes et une catégorie Amusant dans l'aide.

@@ -7,6 +7,7 @@ const GiveawayService = require('../../services/giveawayService');
 const BingoService = require('../../services/bingoService');
 const RoleTools = require('../../services/roleToolsService');
 const SavedEmbeds = require('../../services/savedEmbedService');
+const WelcomeGif = require('../../services/welcomeGifService');
 const FormService = require('../../services/formService');
 const PermissionsHelper = require('../../utils/permissions');
 const Guild = require('../../models/Guild');
@@ -378,6 +379,26 @@ async function handleJoinSettings(client, interaction) {
         } catch {
             await interaction.followUp({ content: '⏰ Temps écoulé. Réessayez.' });
         }
+        return;
+    }
+
+    if (sub === 'gif') {
+        const settings = await getGuildSettings(client, guild.id);
+        if (WelcomeGif.isOn(guild.id, settings)) {
+            await WelcomeGif.toggle(client, guild.id, false);
+            return interaction.reply({ content: '✅ GIF enlevé du message de bienvenue. Pour le remettre : `+welcomegif on`.', flags: 64 });
+        }
+        await interaction.reply({ content: `🎞️ Envoie le GIF ici (fichier, lien Tenor ou Giphy).${WelcomeGif.has(guild.id, settings) ? ' Écris `on` pour remettre l\'ancien.' : ''} Écris \`annuler\` pour ne rien changer.` });
+        const collected = await interaction.channel.awaitMessages({ filter: m => m.author.id === interaction.user.id, max: 1, time: 60_000 });
+        const answer = collected.first();
+        if (!answer) return interaction.followUp({ content: '⏰ Temps écoulé. Réessayez.' });
+        const text = answer.content.trim();
+        let problem = null;
+        if (text.toLowerCase() === 'annuler') problem = 'Annulé, rien n\'a changé.';
+        else if (text.toLowerCase() === 'on' && WelcomeGif.has(guild.id, settings)) await WelcomeGif.toggle(client, guild.id, true);
+        else problem = await WelcomeGif.saveFrom(client, guild.id, answer, text);
+        answer.delete().catch(() => {});
+        await interaction.followUp({ content: problem ? `❌ ${problem}` : '✅ GIF ajouté au message de bienvenue. `+welcomegif test` pour le voir.' });
         return;
     }
 

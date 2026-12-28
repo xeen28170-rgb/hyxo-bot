@@ -147,3 +147,21 @@ test('commandes désactivées et délais appliqués aux commandes', async () => 
     assert.equal(commands.get('love').disabled, false);
     assert.equal(commands.get('ban').cooldown, 0);
 });
+
+test('GIF de bienvenue : ajout par lien, retrait, remise', async () => {
+    const WelcomeGif = require('../src/services/welcomeGifService');
+    const guildId = uid();
+    await Guild.getOrCreate(guildId);
+    const client = { guildSettings: new Collection(), cache: { invalidateGuild() {} } };
+    const settings = () => Guild.findOne({ guildId });
+    const message = { attachments: new Collection() };
+    assert.match(await WelcomeGif.saveFrom(client, guildId, message, 'https://exemple.fr/page'), /Joins un GIF/);
+    assert.match(await WelcomeGif.saveFrom(client, guildId, message, 'http://exemple.fr/a.gif'), /Joins un GIF/);
+    assert.deepEqual(WelcomeGif.payload(guildId, await settings()), {});
+    assert.equal(await WelcomeGif.saveFrom(client, guildId, message, 'https://giphy.com/gifs/chat-content-3oEjI6SIIHBdRxXI40'), null);
+    assert.equal(WelcomeGif.payload(guildId, await settings()).embeds[0].image.url, 'https://media.giphy.com/media/3oEjI6SIIHBdRxXI40/giphy.gif');
+    await WelcomeGif.toggle(client, guildId, false);
+    assert.deepEqual(WelcomeGif.payload(guildId, await settings()), {});
+    await WelcomeGif.toggle(client, guildId, true);
+    assert.equal(WelcomeGif.payload(guildId, await settings()).embeds.length, 1);
+});

@@ -8,6 +8,7 @@ const { scheduleStatsUpdate } = require('../../commands/logs/statschannels');
 const { getGuildSettings } = require('../../utils/guildSettings');
 const PrisonService = require('../../services/prisonService');
 const BlacklistService = require('../../services/blacklistService');
+const WelcomeGif = require('../../services/welcomeGifService');
 const Invites = require('../../services/inviteService');
 const Extras = require('../../services/serverExtrasService');
 const EventEmbeds = require('../../services/eventEmbedService');
@@ -26,11 +27,10 @@ async function sendWelcome(guild, member, settings) {
         .replace(/{server}/g, () => guild.name)
         .replace(/{memberCount}/g, () => String(guild.memberCount));
     if (!template.includes('{user}')) text = `<@${member.id}> ${text}`;
-    await welcomeChannel.send({
-        content: text.slice(0, 2000),
-        allowedMentions: { users: [member.id] },
-        raw: true,
-    }).catch(() => {});
+    const payload = { content: text.slice(0, 2000), allowedMentions: { users: [member.id] }, raw: true };
+    // Si le GIF ne passe pas (permission manquante…), le texte part quand même.
+    await welcomeChannel.send({ ...payload, ...WelcomeGif.payload(guild.id, settings) })
+        .catch(() => welcomeChannel.send(payload)).catch(() => {});
 }
 
 // Tous les rôles d'arrivée (autorole + rôles de bienvenue) en UN seul appel Discord.
