@@ -1,9 +1,9 @@
 # Changelog
 
-## Plus de mini-jeux et caractère en tête des réponses
+## Plus de mini-jeux et bot insolent
 
 - `+jeux` : 13 nouveaux mini-jeux (22 au total) : pays, mot à l'envers, voyelles disparues, code secret, intrus, vrai ou faux, chiffres romains, nombres à ranger, conversion, contraire, devinette, proverbe et bébé animal.
-- Les réponses du bot commencent par « » ». Le caractère se change dans `src/config/brand.js` (`mark`). Les textes écrits par les membres (`+say`, embeds, bienvenue) ne sont pas touchés.
+- Le bot a du caractère : une pique au hasard sous ses réponses aux commandes et à la fin des mini-jeux. Phrases et interrupteur (`ENABLED`) dans `src/config/insultes.js`.
 
 ## GIF de bienvenue
 

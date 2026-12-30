@@ -5,6 +5,7 @@
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle, PermissionFlagsBits } = require('discord.js');
 const EmbedHelper = require('./embedBuilder');
 const Guild = require('../models/Guild');
+const { insulte } = require('../config/insultes');
 const { invalidateGuildSettings } = require('./guildSettings');
 
 /** Nom réellement tapé (« antiban » pour l'alias +antiban), sans préfixe. */
@@ -18,7 +19,7 @@ function usedName(client, message) {
 const send = (message, embed) => message.channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
 const ok = (message, text) => send(message, EmbedHelper.success(text));
 const fail = (message, text) => send(message, EmbedHelper.error(text));
-const info = (message, title, text, options) => send(message, EmbedHelper.info(title, text, options));
+const info = (message, title, text, options) => send(message, EmbedHelper.info(title, String(text).length < 3900 ? text + insulte('INFO') : text, options));
 
 async function setConfig(client, guildId, updates) {
     await Guild.updateOne({ guildId }, updates);

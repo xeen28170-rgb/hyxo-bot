@@ -10,6 +10,7 @@ const { AttachmentBuilder } = require('discord.js');
 const EmbedHelper = require('../utils/embedBuilder');
 const JeuxScore = require('../models/JeuxScore');
 const Logger = require('../utils/logger');
+const { insulte } = require('../config/insultes');
 const { getGuildSettings } = require('../utils/guildSettings');
 const { GAMES, GAME_KEYS, judge, pick } = require('./miniGames');
 
@@ -98,7 +99,7 @@ async function expire(guildId, round, channel) {
     if (active.get(guildId) !== round) return;
     active.delete(guildId);
     await channel.send({
-        embeds: [EmbedHelper.info('Temps écoulé', `Personne n'a trouvé. La bonne réponse était **${round.solution}**.`, { color: EmbedHelper.Colors.WARNING })],
+        embeds: [EmbedHelper.info('Temps écoulé', `Personne n'a trouvé. La bonne réponse était **${round.solution}**.${insulte('LOSE')}`, { color: EmbedHelper.Colors.WARNING })],
     }).catch(() => {});
 }
 
@@ -123,7 +124,7 @@ async function onMessage(message) {
     active.delete(guildId);
     const points = await JeuxScore.addPoint(guildId, message.author.id);
     await message.channel.send({
-        embeds: [EmbedHelper.success(`Bien joué ${message.author} ! La réponse était **${round.solution}**.\n+1 point · total **${points}** point${points > 1 ? 's' : ''}`)],
+        embeds: [EmbedHelper.success(`Bien joué ${message.author} ! La réponse était **${round.solution}**.\n+1 point · total **${points}** point${points > 1 ? 's' : ''}${insulte('WIN')}`)],
         allowedMentions: { parse: [] },
     }).catch(() => {});
     return true;

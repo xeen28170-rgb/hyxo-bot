@@ -4,6 +4,7 @@ const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('
 const { getEmoji } = require('../config/emojis');
 const Brand = require('../config/brand');
 const { context, EXAMPLES } = require('./commandPresentation');
+const { insulte } = require('../config/insultes');
 
 // Emoji par type d'action de modération — utilisé par EmbedHelper.moderation()
 const ACTION_EMOJI_KEYS = {
@@ -49,7 +50,9 @@ function statusEmbed(kind, description, options = {}) {
     const body = String(hasTitle ? options : description);
     const settings = hasTitle ? {} : options;
     // Some commands already include the status icon; keep exactly one.
-    const clean = body.replace(/^(?:(?:✅|❌|⚠️?|✔️?|✖️?)\s*)+/u, '');
+    const stripped = body.replace(/^(?:(?:✅|❌|⚠️?|✔️?|✖️?)\s*)+/u, '');
+    // Seulement en réponse à une commande : ni les logs ni les messages automatiques.
+    const clean = context.getStore() && stripped.length < 3900 ? stripped + insulte(kind) : stripped;
     const embed = new EmbedBuilder().setColor(Colors[kind]);
     // Réponse courte (succès / erreur / avertissement) : supprimable après la commande.
     Object.defineProperty(embed, 'statusKind', { value: kind, enumerable: false });

@@ -19,7 +19,6 @@
 const { MessagePayload, MessageFlags, ComponentType } = require('discord.js');
 const { stripEmojis, cleanComponents, cleanEmbed, textToEmbed, rewritePrefix } = require('./plainMessages');
 const Logger = require('./logger');
-const { mark: MARK } = require('../config/brand');
 
 const V2 = MessageFlags.IsComponentsV2;
 const MAX_TEXT = 3900;          // limite Discord : 4000 caractères de texte au total
@@ -30,26 +29,7 @@ const legacyBodies = new WeakMap(); // corps V2 → corps d'origine (repli)
 // Les panneaux restent sobres : tous les emojis sont retirés (texte, boutons, menus).
 const swapText = stripEmojis;
 const swapComponents = cleanComponents;
-const swapEmbed = embed => markEmbed(cleanEmbed(embed));
-
-// ─── Caractère en tête des réponses (brand.mark) ─────────────────
-
-/** « Salon créé » → « » Salon créé ». Déjà marqué, vide ou simple mention : inchangé. */
-function markText(value, max = Infinity) {
-    if (!MARK || typeof value !== 'string' || !value.replace(/<@[!&]?\d+>|@everyone|@here|[\u200B\s]/g, '')) return value;
-    // Le caractère se place après la mise en forme de début de ligne, qui sinon ne marcherait plus.
-    const [, lead, rest] = /^(\s*(?:(?:#{1,3}|-#|>{1,3}|[-*]|\d+\.)\s+)*)([\s\S]*)$/.exec(value);
-    if (rest.startsWith(MARK)) return value;
-    return `${lead}${MARK}${rest.startsWith('```') ? '\n' : ' '}${rest}`.slice(0, max);
-}
-
-/** Marque la première ligne visible de l'embed : titre, sinon texte, sinon premier champ. */
-function markEmbed(e) {
-    if (!isBlank(e.title)) return { ...e, title: markText(e.title, 256) };
-    if (!isBlank(e.description)) return { ...e, description: markText(e.description, 4096) };
-    if (e.fields?.length) return { ...e, fields: e.fields.map((f, i) => (i ? f : { ...f, name: markText(f.name, 256) })) };
-    return e;
-}
+const swapEmbed = cleanEmbed;
 
 // ─── Conversion embed → panneau ─────────────────────────────────
 
@@ -208,7 +188,7 @@ function mergeIntoExistingPanel(payload, body) {
 
     // Texte seul sur un panneau V2 (interdit par Discord) : il remplace le panneau.
     if (!isBlank(body.content)) {
-        body.components = [text(markText(swapText(body.content))), ...swapComponents(body.components || [])];
+        body.components = [text(swapText(body.content)), ...swapComponents(body.components || [])];
         delete body.content;
         body.flags = (body.flags ?? 0) | V2;
         return true;
@@ -253,7 +233,7 @@ function transform(payload) {
 
     if (!convertible) {
         // Pas de panneau : on remplace quand même les emojis.
-        if (typeof body.content === 'string') body.content = hasEmbeds ? swapText(body.content) : markText(swapText(body.content), 2000);
+        if (typeof body.content === 'string') body.content = swapText(body.content);
         if (hasEmbeds) body.embeds = body.embeds.map(swapEmbed);
         if (body.components) body.components = swapComponents(body.components);
         return;
@@ -321,4 +301,4 @@ function install(client) {
     patchRest(client);
 }
 
-module.exports = { install, toV2Body, swapText, embedToContainer, markText };
+module.exports = { install, toV2Body, swapText, embedToContainer };

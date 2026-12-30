@@ -187,21 +187,15 @@ test('nouveaux jeux : énoncés cohérents avec la réponse', async () => {
     }
 });
 
-test('caractère en tête des réponses, une seule fois', () => {
-    const { mark } = require('../src/config/brand');
-    const { toV2Body, markText } = require('../src/utils/componentsV2');
-    const first = embed => toV2Body({ embeds: [embed] }, { mayEdit: false }).components[0].components[0].content;
-    assert.equal(first({ title: 'Titre', description: 'texte' }), `### ${mark} Titre\ntexte`);
-    assert.equal(first({ description: '✅ Salon créé' }), `${mark} Salon créé`);
-    assert.equal(first({ title: `${mark} Titre` }), `### ${mark} Titre`);
-    assert.equal(markText('## Titre'), `## ${mark} Titre`);
-    assert.equal(markText('<@123>'), '<@123>');
-    // Envoi réel par discord.js, texte des membres (raw) compris.
-    const { Client, MessagePayload } = require('discord.js');
-    const client = new Client({ intents: [] });
-    require('../src/utils/componentsV2').install(client);
-    const resolve = options => MessagePayload.create({ client }, options).resolveBody().body;
-    assert.match(JSON.stringify(resolve({ content: 'Salut' })), new RegExp(`${mark} Salut`));
-    assert.equal(resolve({ content: 'Bonjour <@1>' }).content, `${mark} Bonjour <@1>`);
-    assert.equal(resolve({ content: 'Salut', raw: true }).content, 'Salut');
+test('piques : réponses aux commandes seulement, jamais deux fois la même de suite', () => {
+    const { insulte, LINES } = require('../src/config/insultes');
+    const EmbedHelper = require('../src/utils/embedBuilder');
+    const { context } = require('../src/utils/commandPresentation');
+    const text = kind => EmbedHelper[kind]('Texte').toJSON().description;
+    assert.doesNotMatch(text('success'), /-#/);
+    context.run({ command: { name: 'ban' }, prefix: '+' }, () => {
+        for (const kind of ['success', 'error', 'warning']) assert.ok(LINES[kind.toUpperCase()].includes(text(kind).split('\n-# ')[1]), kind);
+    });
+    let previous = '';
+    for (let i = 0; i < 100; i++) { const line = insulte('WIN'); assert.notEqual(line, previous); previous = line; }
 });
