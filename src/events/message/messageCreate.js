@@ -16,6 +16,7 @@ const Extras = require('../../services/serverExtrasService');
 const Mail = require('../../services/mailService');
 const LogDispatcher = require('../../utils/logDispatcher');
 const JeuxService = require('../../services/jeuxService');
+const Insultes = require('../../config/insultes');
 const PerfMonitor = require('../../utils/performanceMonitor');
 const { accessContext, commandAccess } = require('../../utils/commandAccess');
 const { context, presentationMessage } = require('../../utils/commandPresentation');
@@ -87,7 +88,11 @@ module.exports = {
             : content.startsWith('=')
                 ? '='
                 : (content.startsWith(prefix) ? prefix : null);
-        if (!usedPrefix) return;
+        if (!usedPrefix) {
+            // Répartie si le message insulte le bot.
+            await Insultes.onMessage(client, message).catch(error => Logger.warn(`[Insultes] ${error.message}`));
+            return;
+        }
 
         const args = content.slice(usedPrefix.length).trim().split(/ +/);
         const commandName = args.shift().toLowerCase();

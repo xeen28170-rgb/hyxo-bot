@@ -187,15 +187,41 @@ test('nouveaux jeux : énoncés cohérents avec la réponse', async () => {
     }
 });
 
-test('piques : réponses aux commandes seulement, jamais deux fois la même de suite', () => {
-    const { insulte, LINES } = require('../src/config/insultes');
+test('piques : réponses aux commandes seulement, variées', () => {
+    const { insulte, LINES, STARTS, NAMES } = require('../src/config/insultes');
     const EmbedHelper = require('../src/utils/embedBuilder');
     const { context } = require('../src/utils/commandPresentation');
     const text = kind => EmbedHelper[kind]('Texte').toJSON().description;
     assert.doesNotMatch(text('success'), /-#/);
     context.run({ command: { name: 'ban' }, prefix: '+' }, () => {
-        for (const kind of ['success', 'error', 'warning']) assert.ok(LINES[kind.toUpperCase()].includes(text(kind).split('\n-# ')[1]), kind);
+        for (const kind of ['success', 'error', 'warning']) assert.match(text(kind), /^.*Texte\n-# .+/);
     });
-    let previous = '';
-    for (let i = 0; i < 100; i++) { const line = insulte('WIN'); assert.notEqual(line, previous); previous = line; }
+    assert.equal(new Set(NAMES).size, NAMES.length);
+    for (const kind of Object.keys(LINES)) {
+        assert.ok(STARTS[kind].length, kind);
+        const lines = Array.from({ length: 300 }, () => insulte(kind));
+        lines.forEach((line, i) => assert.notEqual(line, lines[i - 1]));
+        assert.ok(new Set(lines).size > 80, `${kind} ${new Set(lines).size}`);
+    }
+});
+
+test('répartie : seulement si on insulte le bot, avec un délai', async t => {
+    const { onMessage, REPLIES } = require('../src/config/insultes');
+    let now = 1_000_000;
+    t.mock.method(Date, 'now', () => now);
+    const client = { user: { id: '99' } };
+    const sent = [];
+    const say = (content, repliedTo) => {
+        now += 10_000;
+        return onMessage(client, { content, channelId: '1', author: { id: 'u' }, mentions: { repliedUser: repliedTo ? { id: repliedTo } : null }, reply: async p => sent.push(p.content) });
+    };
+    assert.equal(await say('<@99> ta gueule'), true);
+    assert.ok(REPLIES.TG.includes(sent.at(-1)));
+    assert.equal(await say('t\'es nul', '99'), true);
+    assert.ok(REPLIES.NUL.includes(sent.at(-1)));
+    assert.equal(await say('Hyxo espèce de CONNARD'), true);
+    for (const args of [['<@99> merci'], ['hyxo content de te voir'], ['ta gueule'], ['connard', '12']]) assert.equal(await say(...args), false, args[0]);
+    await say('hyxo tg');
+    now -= 10_000;
+    assert.equal(await say('hyxo tg'), false);
 });

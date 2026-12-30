@@ -4,6 +4,7 @@
 
 - `+jeux` : 13 nouveaux mini-jeux (22 au total) : pays, mot à l'envers, voyelles disparues, code secret, intrus, vrai ou faux, chiffres romains, nombres à ranger, conversion, contraire, devinette, proverbe et bébé animal.
 - Le bot a du caractère : une pique au hasard sous ses réponses aux commandes et à la fin des mini-jeux. Phrases et interrupteur (`ENABLED`) dans `src/config/insultes.js`.
+- Piques composées au hasard et tirées sans remise, et répartie quand un membre insulte le bot (mention, réponse ou « Hyxo »).
 
 ## GIF de bienvenue
 
