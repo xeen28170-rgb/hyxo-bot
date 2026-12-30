@@ -3,33 +3,60 @@
 /** Personnalité du bot : une pique au hasard sous ses réponses. `false` pour un bot poli. */
 const ENABLED = true;
 
-// Des vannes seulement : rien sur l'origine, la religion, le physique, le genre ou l'orientation.
+// Vulgaire, mais rien sur l'origine, la religion, le physique, le genre ou l'orientation.
 const LINES = {
     SUCCESS: [
-        'C\'est fait, du con.', 'Voilà, bouffon. Et on dit merci qui ?', 'Fait. T\'aurais pu le faire tout seul, feignasse.',
-        'C\'est bon, arrête de chialer.', 'Tiens, assisté.', 'Fait. Maintenant lâche-moi, boulet.', 'Je bosse, toi tu regardes. Normal, guignol.',
-        'De rien, clown.', 'Allez, dégage, c\'est réglé.', 'Encore moi qui fais tout ici, bande de branleurs.',
+        'C\'est fait, connard.',
+        'Voilà, trou du cul. Et on dit merci qui ?',
+        'Fait. T\'aurais pu te bouger le cul tout seul, grosse feignasse.',
+        'C\'est bon, arrête de chialer, merdeux.',
+        'Tiens, assisté de merde.',
+        'Fait. Maintenant casse-toi, tête de nœud.',
+        'Je me tape tout le boulot pendant que tu te grattes les couilles.',
+        'De rien, enfoiré.',
+        'C\'est réglé, dégage de là, sale con.',
+        'Encore moi qui fais tout ici, bande de branleurs.',
     ],
     ERROR: [
-        'Même ça t\'y arrives pas, bouffon.', 'Apprends à taper, du con.', 'T\'as écrit ça avec les coudes, abruti ?', 'Réessaie, champion du monde des nuls.',
-        'Lis l\'aide, guignol.', 'C\'est pas le bot qui bugue, c\'est toi.', 'Bravo le boulet.', 'Ton clavier a honte de toi, clown.',
-        'Raté, tocard.', 'Ma patience a des limites, crétin.',
+        'Même ça t\'y arrives pas, gros connard.',
+        'Apprends à taper, abruti fini.',
+        'T\'as écrit ça avec le cul ou quoi ?',
+        'Putain mais t\'es con ou tu t\'entraînes ?',
+        'Lis l\'aide, tête de gland.',
+        'C\'est pas le bot qui bugue, c\'est toi, trou du cul.',
+        'Bravo, t\'as encore tout foiré, sombre merde.',
+        'Ton clavier mérite mieux que toi, enfoiré.',
+        'Raté, connard. Recommence.',
+        'Tu me casses les couilles avec tes commandes de merde.',
     ],
     WARNING: [
-        'Fais gaffe, bouffon.', 'Je t\'aurai prévenu, du con.', 'Réfléchis deux secondes, ça te changera.', 'Viens pas pleurer après, guignol.',
-        'Lis avant de cliquer, boulet.',
+        'Fais gaffe, connard.',
+        'Je t\'aurai prévenu, tête de nœud.',
+        'Réfléchis deux secondes, putain, ça te changera.',
+        'Viens pas chialer après, trou du cul.',
+        'Lis avant de cliquer, abruti fini.',
     ],
     INFO: [
-        'Content, bouffon ?', 'T\'avais vraiment besoin de moi pour ça, du con ?', 'Voilà ta réponse, boulet.', 'Quelle question de clown.',
-        'T\'as rien d\'autre à foutre, guignol ?', 'Passionnant. Retourne bosser, feignasse.',
+        'Content, connard ?',
+        'Tu m\'as dérangé pour cette merde ?',
+        'Voilà ta réponse, tête de gland.',
+        'Putain, quelle question de con.',
+        'T\'as rien d\'autre à foutre, branleur ?',
+        'On s\'en bat les couilles, mais voilà.',
     ],
     WIN: [
-        'Pour une fois que tu sers à quelque chose, bouffon.', 'Un coup de bol, du con.', 'Prends pas la grosse tête, guignol.',
-        'Les autres, vous êtes des escargots.', 'Même un clown a raison de temps en temps.',
+        'Pour une fois que tu sers à quelque chose, connard.',
+        'T\'as eu un gros coup de cul, enfoiré.',
+        'Prends pas le melon, tête de nœud.',
+        'Les autres, vous êtes vraiment des merdes.',
+        'Même un gros con a raison de temps en temps.',
     ],
     LOSE: [
-        'Bande de bouffons.', 'Pas un pour rattraper l\'autre.', 'Ma grand-mère aurait trouvé, bande de nuls.', 'Vous le faites exprès, les guignols ?',
-        'Zéro pointé, tas de boulets.',
+        'Bande de gros connards.',
+        'Pas un pour rattraper l\'autre, putain.',
+        'Ma grand-mère aurait trouvé, bande de merdeux.',
+        'Vous le faites exprès d\'être aussi cons ?',
+        'Zéro pointé, tas de branleurs.',
     ],
 };
 
