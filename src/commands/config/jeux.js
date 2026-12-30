@@ -39,7 +39,7 @@ function render(settings, notice) {
         `**Un jeu toutes les** : ${plural(jeux.interval, 'minute')}`,
         `**Temps pour répondre** : ${jeux.duration} secondes`,
         '',
-        'Tous les jeux sont mélangés : drapeaux, calculs, capitales, mots mélangés, mots à trous, nombre mystère, suites logiques, rapidité et culture. Le premier qui trouve gagne 1 point.',
+        'Tous les jeux sont mélangés : drapeaux, calculs, capitales, mots mélangés, mots à trous, nombre mystère, suites logiques, rapidité, culture, pays, mots à l\'envers, voyelles disparues, code secret, intrus, vrai ou faux, chiffres romains, nombres à ranger, conversions, contraires, devinettes, proverbes et bébés animaux. Le premier qui trouve gagne 1 point.',
         ...(notice ? ['', `**Dernière action** : ${notice}`] : []),
     ].join('\n'), { color: COLOR, footer: 'Le panneau se ferme après 10 minutes' });
 }

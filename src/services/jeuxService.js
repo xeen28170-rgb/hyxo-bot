@@ -66,7 +66,7 @@ async function play(client, guild, settings, { force = false } = {}) {
 
         const duration = Math.min(Math.max(Number(jeux.duration) || 60, 15), 300);
         const role = jeux.role && guild.roles.cache.has(jeux.role) ? jeux.role : null;
-        const rule = round.letters ? 'Réponds avec la lettre A, B, C ou D · un seul essai' : 'Écris ta réponse dans le salon · essais illimités';
+        const rule = round.letters ? 'Réponds avec la lettre de ton choix · un seul essai' : 'Écris ta réponse dans le salon · essais illimités';
         const embed = EmbedHelper.info(round.title, round.text, {
             color: COLOR, footer: `${rule} · ${duration} s`,
             image: round.image ? `attachment://${IMAGE_NAME}` : undefined,

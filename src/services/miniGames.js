@@ -13,7 +13,7 @@
 
 const { COUNTRIES } = require('../config/quizGenerated');
 const { THEMES } = require('../config/quizQuestions');
-const { FLAG_CODES, ALIASES, WORDS, SENTENCES } = require('../config/jeuxData');
+const { FLAG_CODES, ALIASES, WORDS, SENTENCES, OPPOSITES, RIDDLES, PROVERBS, BABIES } = require('../config/jeuxData');
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const ZERO_WIDTH = '\u200B';
@@ -60,6 +60,25 @@ async function fetchFlag(code) {
     const image = Buffer.from(await response.arrayBuffer());
     flagCache.set(code, image);
     return image;
+}
+
+// ─── Outils des jeux ──────────────────────────────────────────────
+
+function roman(number) {
+    let out = '', rest = number;
+    for (const [value, sign] of [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]) {
+        while (rest >= value) { out += sign; rest -= value; }
+    }
+    return out;
+}
+
+const shiftLetters = (word, by) => [...word].map(l => String.fromCharCode((l.charCodeAt(0) - 97 + by + 26) % 26 + 97)).join('');
+const spaced = text => text.toUpperCase().split('').join(' ');
+
+/** Manche tirée d'une liste [question, réponse, autres réponses…]. */
+function fromList(list, title, write) {
+    const [question, ...answers] = pick(list);
+    return { key: question, title, text: write(question), answers, solution: capitalize(answers[0]) };
 }
 
 // ─── Jeux ─────────────────────────────────────────────────────────
@@ -140,6 +159,94 @@ const GAMES = {
             text: `Recopie cette phrase le plus vite possible (copier-coller refusé) :\n**${[...sentence].join(ZERO_WIDTH)}**`,
         };
     },
+
+    pays() {
+        const [country, capital] = pick(COUNTRIES);
+        return {
+            key: capital, title: 'Trouve le pays', text: `**${capital}** est la capitale de quel pays ?`,
+            answers: withAliases(country), solution: capitalize(country),
+        };
+    },
+
+    envers() {
+        const [word] = pick(WORDS);
+        return {
+            key: word, title: 'Mot à l\'envers', text: `Écris ce mot à l'endroit :\n\`${spaced([...plain(word)].reverse().join(''))}\``,
+            answers: [word], solution: capitalize(word),
+        };
+    },
+
+    voyelles() {
+        const [word, hint] = pick(WORDS);
+        return {
+            key: word, title: 'Voyelles disparues', text: `Les voyelles ont disparu, retrouve le mot :\n\`${spaced(plain(word).replace(/[aeiouy]/g, ''))}\`\nIndice : ${hint}`,
+            answers: [word], solution: capitalize(word),
+        };
+    },
+
+    code() {
+        const [word, hint] = pick(WORDS);
+        const by = int(1, 3);
+        return {
+            key: word, title: 'Code secret',
+            text: `Chaque lettre a été avancée de **${by}** dans l'alphabet (A devient ${shiftLetters('a', by).toUpperCase()}). Décode le mot :\n\`${spaced(shiftLetters(plain(word), by))}\`\nIndice : ${hint}`,
+            answers: [word], solution: capitalize(word),
+        };
+    },
+
+    intrus() {
+        const [group, other] = shuffle([...new Set(WORDS.map(([, hint]) => hint))]);
+        const wordsOf = hint => shuffle(WORDS.filter(([, h]) => h === hint).map(([word]) => word));
+        const odd = wordsOf(other)[0];
+        const choices = shuffle([odd, ...wordsOf(group).slice(0, 3)]);
+        const letter = LETTERS[choices.indexOf(odd)];
+        return {
+            key: odd, title: 'Trouve l\'intrus', letters: true, answers: [letter], solution: `${letter}. ${capitalize(odd)}`,
+            text: ['Un mot n\'est pas de la même famille que les autres :', '', ...choices.map((word, i) => `**${LETTERS[i]}.** ${capitalize(word)}`)].join('\n'),
+        };
+    },
+
+    vraifaux() {
+        const [country, capital] = pick(COUNTRIES);
+        const real = Math.random() < 0.5;
+        const shown = real ? capital : pick(COUNTRIES.filter(([, other]) => other !== capital))[1];
+        return {
+            key: `${country}:${shown}`, title: 'Vrai ou faux', letters: true, answers: [real ? 'A' : 'B'],
+            solution: real ? 'A. Vrai' : `B. Faux, c'est ${capital}`,
+            text: `La capitale de **${country}** est **${shown}**.\n\n**A.** Vrai\n**B.** Faux`,
+        };
+    },
+
+    romain() {
+        const value = int(11, 399);
+        return { key: String(value), title: 'Chiffres romains', text: `Quel nombre est écrit ici ?\n**${roman(value)}**`, answers: [String(value)], solution: String(value) };
+    },
+
+    ordre() {
+        const numbers = new Set();
+        while (numbers.size < 5) numbers.add(int(1, 199));
+        const sorted = [...numbers].sort((a, b) => a - b);
+        let mixed;
+        do mixed = shuffle(sorted); while (mixed.join() === sorted.join());
+        return {
+            key: sorted.join(), title: 'Dans l\'ordre', text: `Écris ces nombres du plus petit au plus grand, séparés par un espace :\n**${mixed.join(' · ')}**`,
+            answers: [sorted.join(' ')], solution: sorted.join(' '),
+        };
+    },
+
+    duree() {
+        const hours = int(1, 9), minutes = int(1, 11) * 5;
+        const total = hours * 60 + minutes;
+        return {
+            key: String(total), title: 'Conversion', text: `Combien de minutes y a-t-il dans **${hours} h ${String(minutes).padStart(2, '0')}** ?`,
+            answers: [String(total), `${total} minutes`, `${total} min`], solution: `${total} minutes`,
+        };
+    },
+
+    contraire: () => fromList(OPPOSITES, 'Le contraire', word => `Quel est le contraire de **${word}** ?`),
+    devinette: () => fromList(RIDDLES, 'Devinette', riddle => `**${riddle}**`),
+    proverbe: () => fromList(PROVERBS, 'Termine le proverbe', start => `Trouve le dernier mot :\n**${start}**`),
+    petit: () => fromList(BABIES, 'Bébé animal', animal => `Comment s'appelle le petit **${animal}** ?`),
 
     culture() {
         const theme = THEMES[pick(CULTURE_THEMES)];

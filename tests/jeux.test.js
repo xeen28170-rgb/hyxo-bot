@@ -164,3 +164,44 @@ test('panneau de réglage : composants acceptés par discord.js', async () => {
     await w.run('');
     assert.equal(panel.components.map(row => row.toJSON()).length, 4);
 });
+
+test('nouveaux jeux : énoncés cohérents avec la réponse', async () => {
+    assert.equal(GAME_KEYS.length, 22);
+    const vowelless = require('../src/config/jeuxData').WORDS.map(([w, h]) => `${h}:${normalize(w).replace(/[aeiouy]/g, '')}`);
+    assert.equal(new Set(vowelless).size, vowelless.length);
+    const capitals = COUNTRIES.map(([, capital]) => capital);
+    assert.equal(new Set(capitals).size, capitals.length);
+    const shown = round => /`(.+)`/.exec(round.text)[1].replace(/ /g, '').toLowerCase();
+    for (let i = 0; i < 200; i++) {
+        const reversed = await GAMES.envers();
+        assert.equal(judge(reversed, [...shown(reversed)].reverse().join('')), 'win');
+        const coded = await GAMES.code();
+        const by = Number(/\*\*(\d)\*\*/.exec(coded.text)[1]);
+        const decoded = [...shown(coded)].map(l => String.fromCharCode((l.charCodeAt(0) - 97 - by + 26) % 26 + 97)).join('');
+        assert.equal(judge(coded, decoded), 'win');
+        const order = await GAMES.ordre();
+        assert.equal(judge(order, order.answers[0].replace(/ /g, ', ')), 'win');
+        const claim = await GAMES.vraifaux();
+        const [, country, capital] = /\*\*(.+?)\*\* est \*\*(.+?)\*\*/.exec(claim.text);
+        assert.equal(claim.answers[0], COUNTRIES.some(([c, k]) => c === country && k === capital) ? 'A' : 'B');
+    }
+});
+
+test('caractère en tête des réponses, une seule fois', () => {
+    const { mark } = require('../src/config/brand');
+    const { toV2Body, markText } = require('../src/utils/componentsV2');
+    const first = embed => toV2Body({ embeds: [embed] }, { mayEdit: false }).components[0].components[0].content;
+    assert.equal(first({ title: 'Titre', description: 'texte' }), `### ${mark} Titre\ntexte`);
+    assert.equal(first({ description: '✅ Salon créé' }), `${mark} Salon créé`);
+    assert.equal(first({ title: `${mark} Titre` }), `### ${mark} Titre`);
+    assert.equal(markText('## Titre'), `## ${mark} Titre`);
+    assert.equal(markText('<@123>'), '<@123>');
+    // Envoi réel par discord.js, texte des membres (raw) compris.
+    const { Client, MessagePayload } = require('discord.js');
+    const client = new Client({ intents: [] });
+    require('../src/utils/componentsV2').install(client);
+    const resolve = options => MessagePayload.create({ client }, options).resolveBody().body;
+    assert.match(JSON.stringify(resolve({ content: 'Salut' })), new RegExp(`${mark} Salut`));
+    assert.equal(resolve({ content: 'Bonjour <@1>' }).content, `${mark} Bonjour <@1>`);
+    assert.equal(resolve({ content: 'Salut', raw: true }).content, 'Salut');
+});
