@@ -25,6 +25,7 @@ const ServerTools = require('../../services/serverToolsService');
 const BotControl = require('../../services/botControlService');
 const Invites = require('../../services/inviteService');
 const TicketService = require('../../services/ticketService');
+const JeuxService = require('../../services/jeuxService');
 
 module.exports = {
     name: 'clientReady',
@@ -39,6 +40,8 @@ module.exports = {
         ConfigCloud.start(client);
         // Quiz automatique (+quizz) : une question toutes les X minutes sur les serveurs activés.
         QuizService.start(client);
+        // Jeux automatiques (+jeux) : un mini-jeu toutes les X minutes sur les serveurs activés.
+        JeuxService.start(client);
 
         for (const [, guild] of client.guilds.cache) {
             if (await InviteSecurity.enforce(guild)) continue;

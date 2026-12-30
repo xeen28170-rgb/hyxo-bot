@@ -151,6 +151,8 @@ function makeDefault(guildId) {
         boostMessage: { enabled: false, channel: null, message: null, unboostMessage: null, unboostEnabled: true, role: null },
         // Quiz automatique (+quizz) : thèmes vides = tous les thèmes.
         quiz: { enabled: false, channel: null, themes: [], interval: 3, duration: 60 },
+        // Jeux automatiques (+jeux) : tous les mini-jeux mélangés, rôle prévenu à chaque partie.
+        jeux: { enabled: false, channel: null, role: null, interval: 15, duration: 60 },
         statsChannels: null,
         owners: [],
         ownerRoles: [],

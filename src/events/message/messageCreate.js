@@ -15,6 +15,7 @@ const ServerTools = require('../../services/serverToolsService');
 const Extras = require('../../services/serverExtrasService');
 const Mail = require('../../services/mailService');
 const LogDispatcher = require('../../utils/logDispatcher');
+const JeuxService = require('../../services/jeuxService');
 const PerfMonitor = require('../../utils/performanceMonitor');
 const { accessContext, commandAccess } = require('../../utils/commandAccess');
 const { context, presentationMessage } = require('../../utils/commandPresentation');
@@ -76,6 +77,8 @@ module.exports = {
         });
         // Réponse au quiz (une lettre seule dans le salon du quiz) : rien d'autre à faire.
         if (await QuizService.onMessage(message)) return;
+        // Réponse au mini-jeu en cours (+jeux).
+        if (await JeuxService.onMessage(message)) return;
 
         const prefix = settings.prefix || client.prefix;
         // « & » : préfixe réservé aux commandes de type bl / wet (et elles n'acceptent que lui).
