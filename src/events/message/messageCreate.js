@@ -14,6 +14,7 @@ const QuizService = require('../../services/quizService');
 const ServerTools = require('../../services/serverToolsService');
 const Extras = require('../../services/serverExtrasService');
 const Mail = require('../../services/mailService');
+const BumpService = require('../../services/bumpService');
 const LogDispatcher = require('../../utils/logDispatcher');
 const JeuxService = require('../../services/jeuxService');
 const Insultes = require('../../config/insultes');
@@ -36,6 +37,8 @@ module.exports = {
         const settings = await getGuildSettings(client, message.guild.id);
         message.guildSettings = settings;
         if (message.author.bot) {
+            // Avant l'antilink : la réponse de Disboard contient un lien.
+            if (await BumpService.onMessage(client, message, settings)) return;
             // Appli lancée par un membre (invitation avec bouton « Rejoindre »…) : antilink.
             if (message.interactionMetadata?.user && await AutomodService.checkAppMessage(client, message, settings)) return;
             await MessageAutomation.onMessage(message, settings);

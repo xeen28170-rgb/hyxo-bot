@@ -4,6 +4,7 @@ const LogDispatcher = require('../../utils/logDispatcher');
 const EmbedHelper = require('../../utils/embedBuilder');
 const AutomodService = require('../../services/automodService');
 const { getGuildSettings } = require('../../utils/guildSettings');
+const BumpService = require('../../services/bumpService');
 const { remember } = require('../../utils/snipes');
 
 module.exports = {
@@ -17,6 +18,10 @@ module.exports = {
         const oldContent = oldMessage.content || '';
         const newContent = newMessage.content || '';
 
+        if (guild && author?.id === BumpService.DISBOARD_ID) {
+            await BumpService.onMessage(client, newMessage, await getGuildSettings(client, guild.id));
+            return;
+        }
         if (!guild || !author || author.bot || oldContent === newContent) return;
 
         const settings = await getGuildSettings(client, guild.id);

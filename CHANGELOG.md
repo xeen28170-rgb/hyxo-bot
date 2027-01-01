@@ -1,5 +1,9 @@
 # Changelog
 
+## Rappel de bump Disboard
+
+- `+bump <on/off> [#salon] [@rôle]` : détecte les bumps réussis et prévient 2 h après, quand le suivant est possible.
+
 ## Plus de mini-jeux et bot insolent
 
 - `+jeux` : 13 nouveaux mini-jeux (22 au total) : pays, mot à l'envers, voyelles disparues, code secret, intrus, vrai ou faux, chiffres romains, nombres à ranger, conversion, contraire, devinette, proverbe et bébé animal.

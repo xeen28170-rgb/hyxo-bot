@@ -135,6 +135,7 @@ const HELP_CATEGORY_BY_COMMAND = buildHelpCategoryMap({
         'autodelete',
         'autopublish',
         'autoreact',
+        'bump',
         'button',
         'clearlimit',
         'clearcustoms',

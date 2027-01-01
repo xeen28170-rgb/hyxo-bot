@@ -26,6 +26,7 @@ const BotControl = require('../../services/botControlService');
 const Invites = require('../../services/inviteService');
 const TicketService = require('../../services/ticketService');
 const JeuxService = require('../../services/jeuxService');
+const BumpService = require('../../services/bumpService');
 
 module.exports = {
     name: 'clientReady',
@@ -88,6 +89,7 @@ module.exports = {
             try { await ServerTools.processPrison(client); } catch (err) { Logger.error('Cron prison:', err); }
             try { await TempRoleService.processExpired(client); } catch (err) { Logger.error('Cron roles temporaires:', err); }
             try { await ReminderService.processReminders(client); } catch (err) { Logger.error('Cron reminders:', err); }
+            try { await BumpService.process(client); } catch (err) { Logger.error('Cron bump:', err); }
             try { await GiveawayService.processEnded(client); } catch (err) { Logger.error('Cron giveaways:', err); }
         }, cronOptions));
 
